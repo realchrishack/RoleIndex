@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Application help | Live Job Scan</title><link rel="icon" href="mark32.png">
+<link rel="stylesheet" href="style.css">
+<script src="home.js" defer></script>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><img src="mark48.png" alt=""><span>Live Job Scan</span><span class="credit">by @realchrishack</span></div>
+</div></header>
+<main>
+<div id="apply">
+<p class="tag">Optional browser helper</p><h1>Spend less time typing.</h1>
+<p class="lede">Run the job search on your computer. Use this helper only after you choose a job.</p>
+<div class="card" id="install" hidden>
+<h2>Set up the browser helper</h2>
+<p>Use Chrome or Brave on a computer. Keep the browser folder where you can find it.</p>
+<ol><li>In the browser menu, open <b>Extensions</b> and select <b>Manage extensions</b>.</li><li>Turn on <b>Developer mode</b>. Select <b>Load unpacked</b>.</li><li>Choose the folder named <b>browser</b> in your download or in the Live Job Scan folder in your home directory.</li><li>In the new tab, fill in the contact details you want to use.</li></ol>
+<p>You can search without installing the helper. Only install an extension from a source you trust.</p></div>
+<form id="profile" class="card" autocomplete="off" hidden>
+<div class="row between"><h2>Contact details</h2><span class="badge" id="enabled">Off</span></div>
+<p>Only add details you want to use. They stay in this browser session until you clear them or restart the browser.</p>
+<div class="grid"><label>First name<input name="firstName" maxlength="100"></label><label>Last name<input name="lastName" maxlength="100"></label></div>
+<label>Full name for single name fields<input name="fullName" maxlength="200" placeholder="Or leave blank to combine the two names above"></label>
+<div class="grid"><label>Email<input type="email" name="email" maxlength="200"></label><label>Phone<input type="tel" name="phone" maxlength="60"></label></div>
+<div class="grid"><label>LinkedIn profile<input type="url" name="linkedin" placeholder="https://" maxlength="500"></label>
+<label>Portfolio<input type="url" name="portfolio" placeholder="https://" maxlength="500"></label></div>
+<div class="row"><button id="enable" type="submit">Turn on application help</button><button type="button" id="clear" class="light">Turn off and clear details</button></div>
+<p class="status" role="status" id="profileNote"></p>
+</form>
+<section class="card"><h2>When you find a job</h2>
+<ol><li>Open the employer’s application. Look for a form on Greenhouse, Ashby or Lever.</li>
+<li>Open <strong>Live Job Scan</strong> from the extensions menu. Choose <b>Check form</b>, review the fields and choose <b>Fill selected</b>.</li>
+<li>Attach your résumé on the employer’s site, answer the remaining questions and check the whole form.</li>
+<li>Reopen the helper and choose <b>Review submission</b> if available. Otherwise, submit on the site yourself. Always look for the employer’s confirmation.</li></ol>
+<p class="fine">The site can receive details as soon as a field is filled. The helper skips unfamiliar forms, existing answers, signatures, consent boxes and personal eligibility questions. It never submits a batch.</p>
+<p>To find jobs, run <b>Start on Mac</b> or <b>Start on Windows</b> in your download.</p></section>
+</div>
+</main></body></html>

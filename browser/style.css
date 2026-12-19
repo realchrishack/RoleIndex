@@ -1,0 +1,35 @@
+*{box-sizing:border-box} :root{--ink:#142f32;--green:#074c48;--muted:#496464;--border:#ccdbd5;--soft:#e6f3ed;--page:#f4f7f3;--accent:#c6f593;color-scheme:light}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--page);font:16px/1.54 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+header{background:#fff;border-bottom:1px solid var(--border)}
+.bar,main{width:min(875px,92%);margin:0 auto}.bar,.row,.brand,nav{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.bar{min-height:75px;padding:10px 0;justify-content:space-between}.brand{color:var(--green);font-weight:780;font-size:20px;gap:10px;letter-spacing:-.05em}
+.brand img{width:34px;height:34px}nav{gap:4px}
+a,summary{color:var(--green);font-weight:650;text-underline-offset:3px}nav a{text-decoration:none;padding:7px 14px;font-size:15px;border-radius:8px}
+nav a[aria-current],nav a:hover{background:var(--soft)}
+main{padding:38px 0 80px}.tag{color:#24755f;font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.14em;margin:0 0 7px}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(30px,5vw,48px);line-height:1.12;letter-spacing:-.046em}
+h2{font-size:23px;line-height:1.25;letter-spacing:-.025em}h3{font-size:19px;line-height:1.32}
+p{color:var(--muted)}.lede{font-size:18px;margin-bottom:24px}
+.card,aside{background:#fff;padding:clamp(16px,3vw,28px);border:1px solid var(--border);border-radius:16px;margin-bottom:18px;box-shadow:0 2px 4px #133b3105}
+aside{background:var(--soft);border:0;padding:19px 23px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{display:block;font-size:15px;font-weight:650;margin-bottom:16px}
+input,select,button,.btn{font:inherit;border-radius:9px;padding:11px 14px}
+input,select{display:block;font-size:16px;width:100%;margin:5px 0 0;border:1px solid #a9bcb6;background:#fff;color:var(--ink);font-weight:400}
+input::placeholder{color:#657c77}button,.btn{border:1px solid var(--green);background:var(--green);color:white;font-weight:650;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button:hover,.btn:hover{background:#103b36}button:disabled{opacity:.55;cursor:default}.light{color:var(--green);background:#fff;border-color:var(--border)}.light:hover{background:var(--soft)}
+:focus-visible{outline:3px solid #358775;outline-offset:3px}summary{cursor:pointer;font-size:15px}
+details[open] summary{margin-bottom:12px}.row{margin-top:18px}.row.between{justify-content:space-between;margin:0 0 10px}
+.row h2,.row p{margin:0}.fine,small{font-size:14px;color:var(--muted)}.status{font-weight:650;color:var(--green)}.status:empty{display:none}
+progress{width:100%;accent-color:var(--green);height:12px;margin-bottom:12px}.badge{font-weight:650;padding:4px 10px;background:var(--soft);color:var(--green);border-radius:8px;font-size:13px}
+.flag{color:#844310;background:#fff1d8}.compact{padding:16px 20px}li{padding:3px 0}ol,ul{padding-left:22px}
+.pop{width:368px;background:#fff;font-size:14px;padding:18px;max-height:588px;overflow-y:auto}.pop .brand{font-size:17px;margin-bottom:15px}.pop h2{font-size:19px}
+.pop button{width:100%;margin:5px 0;padding:10px}.pop .choice{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px;margin:0 0 4px}.choice input{width:17px;height:17px;flex-shrink:0;accent-color:var(--green);margin-top:2px}.choice span small{display:block;font-weight:400}
+.pop .fine{font-size:13px;margin-top:10px}.pop footer{border-top:1px solid var(--border);padding-top:10px;margin-top:12px}.pop .status{background:var(--soft);padding:10px;border-radius:8px}
+#profileNote{margin:12px 0 0}.urgent{background:#8d3019;color:#fff;border-color:#8d3019}
+@media(max-width:620px){.grid{grid-template-columns:1fr;gap:0}.bar{gap:8px}main{padding-top:24px}nav a{padding:6px 8px}.row{gap:10px}}
+
+@font-face{font-family:ScanCredit;src:local("Open Sans Medium"),local("OpenSans-Medium");font-weight:500;font-style:normal}
+.brand .credit{font-family:ScanCredit,"Open Sans",system-ui,sans-serif;font-style:normal;font-weight:500;font-size:15px;letter-spacing:0;line-height:1.3;white-space:nowrap;color:#197063}
+.brand{flex-wrap:nowrap;white-space:nowrap}.pop .brand{gap:8px}.pop .brand .credit{font-size:13px}
+@media(max-width:400px){.brand{gap:7px;font-size:16px}.brand .credit{font-size:13px}.brand img{width:28px;height:28px}}

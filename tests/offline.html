@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Offline application check</title>
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'">
+<body><h1>Offline application check</h1>
+<p>This page tests the helper locally. No data can be submitted to a website.</p>
+<form method="post" autocomplete="off">
+<h2>Apply for this job</h2>
+<label>First name<input name="first_name" required></label>
+<label>Email<input type="email" name="email" required></label>
+<label>Phone<input name="phone" type="tel"></label>
+<label>Consent<input name="consent" type="checkbox"></label>
+<button type="submit">Submit application</button></form>
+<p role="status" id="result">Running offline checks</p>
+<script src="../browser/form.js"></script><script src="../browser/gate.js"></script><script src="offline.js"></script>
+</body></html>

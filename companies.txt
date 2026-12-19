@@ -1,0 +1,500 @@
+3M
+Abbott Laboratories
+AbbVie
+ABM Industries
+Accendra Health
+Ace Hardware
+Adobe
+Advance Auto Parts
+Advanced Micro Devices
+AECOM
+AES
+Aflac
+AGCO
+AIG
+Air Products & Chemicals
+Airbnb
+Alaska Air Group
+Albertsons
+Alcoa
+Allstate
+Ally Financial
+Alphabet
+Altria Group
+Amazon
+Amentum Holdings
+Ameren
+American Airlines Group
+American Electric Power
+American Express
+American Family Insurance Group
+American Financial Group
+American Tower
+Ameriprise Financial
+Amgen
+Amphenol
+Analog Devices
+Andersons
+APA
+APi Group
+Apollo Global Management
+Apple
+Applied Materials
+Aramark
+Archer Daniels Midland
+Arista Networks
+Arrow Electronics
+Arthur J. Gallagher
+Asbury Automotive Group
+Assurant
+AT&T
+Auto-Owners Insurance
+Autoliv
+Automatic Data Processing
+AutoNation
+AutoZone
+Avery Dennison
+Avis Budget Group
+Avnet
+Baker Hughes
+Ball
+Bank of America
+Bank of New York (BNY)
+Baxter International
+Becton Dickinson
+Berkshire Hathaway
+Best Buy
+Biogen
+Bitgo Holdings
+BJ's Wholesale Club
+BlackRock
+Blackstone
+Block
+Boeing
+Booking Holdings
+Booz Allen Hamilton Holding
+BorgWarner
+Boston Scientific
+BrightSpring Health Services
+Bristol-Myers Squibb
+Broadcom
+Builders FirstSource
+Burlington Stores
+C.H. Robinson Worldwide
+CACI International
+Caesars Entertainment
+Campbell's
+Capital One Financial
+Cardinal Health
+CarMax
+Carrier Global
+Carvana
+Casey's General Stores
+Caterpillar
+CBRE Group
+CDW
+Celanese
+Cencora
+Centene
+CenterPoint Energy
+Charles Schwab
+Charter Communications
+Cheniere Energy
+Chevron
+Chewy
+Chipotle Mexican Grill
+CHS
+Cigna Group
+Cincinnati Financial
+Cintas
+Cisco Systems
+Citigroup
+Citizens Financial Group
+Cleveland-Cliffs
+CMS Energy
+Coca-Cola
+Cognizant Technology Solutions
+Colgate-Palmolive
+Comcast
+Comfort Systems USA
+Commercial Metals
+Community Health Systems
+Conagra Brands
+Concentrix
+ConocoPhillips
+Consolidated Edison
+Constellation Brands
+Constellation Energy
+Continental Resources
+Core & Main
+Corebridge Financial
+Corning
+Corteva
+Costco Wholesale
+Coterra Energy
+Coupang
+Crown Holdings
+CSX
+Cummins
+CVS Health
+D.R. Horton
+Dana
+Danaher
+Darden Restaurants
+DaVita
+Deere
+Delek US Holdings
+Dell Technologies
+Delta Air Lines
+Devon Energy
+Diamondback Energy
+Dick's Sporting Goods
+Dollar General
+Dollar Tree
+Dominion Energy
+DoorDash
+Dover
+Dow
+DTE Energy
+Duke Energy
+DuPont
+DXC Technology
+Eastman Chemical
+Ebay
+EchoStar
+Ecolab
+Edison International
+Elevance Health
+Eli Lilly
+EMCOR Group
+Emerson Electric
+Energy Transfer
+Entergy
+Enterprise Products Partners
+EOG Resources
+EQT
+Equinix
+Equitable Holdings
+Erie Insurance Group
+Estée Lauder
+Eversource Energy
+Exelon
+Expand Energy
+Expedia Group
+Expeditors Intl. of Washington
+Exxon Mobil Holdings
+Fannie Mae
+Farmers Insurance Exchange
+Fastenal
+FedEx
+Ferguson Enterprises
+Fidelity National Financial
+Fidelity National Information (FIS)
+Fifth Third Bancorp
+First Citizens BancShares
+FirstEnergy
+Fiserv
+Fluor
+FM
+Ford Motor
+Fox
+Franklin Templeton
+Freddie Mac
+Freeport-McMoRan
+Galaxy Digital
+Gap
+GE Aerospace
+GE HealthCare
+GE Vernova
+General Dynamics
+General Mills
+General Motors
+Genuine Parts
+Gilead Sciences
+Global Partners
+Global Payments
+Gold.com
+Goldman Sachs Group
+Goodyear Tire & Rubber
+Graphic Packaging Holding
+Graybar Electric
+Group 1 Automotive
+Guardian Life Ins. Co. of America
+GuideWell Mutual Holding
+GXO Logistics
+Halliburton
+Hartford Insurance Group
+HCA Healthcare
+Henry Schein
+Hershey
+Hertz Global Holdings
+Hewlett Packard Enterprise
+HF Sinclair
+Hilton Worldwide Holdings
+Home Depot
+Honeywell Technologies
+Hormel Foods
+Howmet Aerospace
+HP
+Humana
+Huntington Bancshares
+Huntington Ingalls Industries
+Icahn Enterprises
+Illinois Tool Works
+Ingersoll Rand
+Ingram Micro Holding
+Insight Enterprises
+Intel
+Interactive Brokers Group
+Intercontinental Exchange
+International Business Machines
+International Flavors & Fragrances
+International Paper
+Intuit
+Intuitive Surgical
+IQVIA Holdings
+J.B. Hunt Transport Services
+J.M. Smucker
+Jabil
+Jacobs Solutions
+Jefferies Financial Group
+JetBlue Airways
+Johnson & Johnson
+Jones Financial (Edward Jones)
+Jones Lang LaSalle
+JPMorgan Chase
+KBR
+Kenvue
+Keurig Dr Pepper
+KeyCorp
+Kimberly-Clark
+Kinder Morgan
+KKR
+KLA
+Kohl's
+Kraft Heinz
+Kroger
+Kyndryl Holdings
+L3Harris Technologies
+Labcorp Holdings
+Lam Research
+Land O'Lakes
+Las Vegas Sands
+Lear
+Leidos Holdings
+Lennar Corporation
+Liberty Mutual Insurance Group
+Lincoln National
+Lithia Motors
+Live Nation Entertainment
+LKQ
+Lockheed Martin
+Loews
+Lowe's
+LPL Financial Holdings
+Lululemon athletica
+Lumen Technologies
+M&T Bank
+Macy's
+ManpowerGroup
+Marathon Petroleum
+Markel Group
+Marriott International
+Marsh & McLennan
+Marvell Technology
+Masco
+Massachusetts Mutual Life Insurance
+MasTec
+Mastercard
+McDonald's
+McKesson
+Medline
+Merck
+Meta Platforms
+MetLife
+MGM Resorts International
+Micron Technology
+Microsoft
+Mohawk Industries
+Molina Healthcare
+Molson Coors Beverage
+Mondelēz International
+Monster Beverage
+Moody's
+Morgan Stanley
+Mosaic
+Motorola Solutions
+Murphy USA
+Mutual of Omaha
+Nasdaq
+Nationwide
+Netflix
+New York Life Insurance
+Newmont
+News Corp.
+NextEra Energy
+Nike
+Norfolk Southern
+Northern Trust
+Northrop Grumman
+Northwestern Mutual
+NOV
+NRG Energy
+Nucor
+Nvidia
+NVR
+O'Reilly Automotive
+Occidental Petroleum
+Old Republic International
+Omnicom Group
+Oneok
+Optimum Communications
+Oracle
+Oscar Health
+Oshkosh
+Otis Worldwide
+Ovintiv
+Owens Corning
+Paccar
+Pacific Life
+Packaging Corp. of America
+Palo Alto Networks
+Paramount Skydance
+Parker-Hannifin
+PayPal Holdings
+PBF Energy
+Penske Automotive Group
+PepsiCo
+Performance Food Group
+Peter Kiewit Sons'
+Pfizer
+PG&E
+Philip Morris International
+Phillips 66
+Plains GP Holdings
+PNC Financial Services Group
+Post Holdings
+PPG Industries
+PPL
+Primoris Services
+Principal Financial
+Procter & Gamble
+Progressive
+Prologis
+Prudential Financial
+Public Service Enterprise Group
+Publix Super Markets
+PulteGroup
+PVH
+Qualcomm
+Quanta Services
+Quest Diagnostics
+QVC Group
+Raymond James Financial
+Regeneron Pharmaceuticals
+Regions Financial
+Reinsurance Group of America
+Reliance
+Republic Services
+Resideo Technologies
+Rockwell Automation
+Roper Technologies
+Ross Stores
+RTX
+Ryder System
+S&P Global
+Salesforce
+Sanmina
+Seaboard
+Securian Financial Group
+Sempra
+ServiceNow
+Sherwin-Williams
+Sirius XM Holdings
+Solventum
+Somnigroup International
+Sonic Automotive
+Sonoco Products
+Southern
+Southwest Airlines
+Sprouts Farmers Market
+Stanley Black & Decker
+Starbucks
+State Farm Insurance
+State Street
+Steel Dynamics
+StoneX Group
+Stryker
+Super Micro Computer
+Synchrony
+Sysco
+Targa Resources
+Target
+Taylor Morrison Home
+TD Synnex
+Tenet Healthcare
+Tesla
+Texas Instruments
+Textron
+Thermo Fisher Scientific
+Thor Industries
+Thrivent Financial
+TIAA
+TJX
+Toll Brothers
+Tractor Supply
+TransDigm Group
+Travelers
+Truist Financial
+Tyson Foods
+U.S. Bancorp
+Uber Technologies
+Ulta Beauty
+Union Pacific
+United Airlines Holdings
+United Natural Foods
+United Rentals
+United Services Automobile Assn.
+UnitedHealth Group
+Universal Health Services
+Unum Group
+UPS
+US Foods Holding
+Valero Energy
+Venture Global
+Verizon Communications
+Vertex Pharmaceuticals
+Vertiv Holdings
+VF
+Viatris
+Visa
+Vistra
+Voya Financial
+Vulcan Materials
+W.R. Berkley
+W.W. Grainger
+Walmart
+Walt Disney
+Warner Bros. Discovery
+Waste Management
+Wayfair
+WEC Energy Group
+Wells Fargo
+Welltower
+WESCO International
+Western & Southern Financial Group
+Western Digital
+Westinghouse Air Brake
+Westlake
+Whirlpool
+Williams
+Williams-Sonoma
+Workday
+World Kinect
+Xcel Energy
+XPO
+Xylem
+Yum Brands
+Yum China Holdings
+Zimmer Biomet Holdings
+Zoetis

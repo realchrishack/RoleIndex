@@ -1,0 +1,44 @@
+# Only package reviewed source files. Never commit reports or private inputs.
+*
+!/browser/
+!/tests/
+!/.gitignore
+!/README.md
+!/GUIDE.md
+!/Live-Job-Scan-Quick-Start.txt
+!/Start on Mac.command
+!/Start on Windows.bat
+!/boards.txt
+!/job_scan.py
+!/test_job_scan.py
+!/test_report.py
+!/launchpad.py
+!/engine.py
+!/test_engine.py
+!/PLACES.md
+!/places.csv
+!/test_nearby.py
+!/test_gazetteer.py
+!/test_state.py
+!/companies.txt
+!/company_picker.py
+!/test_filters.py
+!/test_summary.py
+!/browser/manifest.json
+!/browser/popup.html
+!/browser/background.js
+!/browser/popup.js
+!/browser/home.js
+!/browser/index.html
+!/browser/form.js
+!/browser/gate.js
+!/browser/style.css
+!/browser/mark16.png
+!/browser/mark32.png
+!/browser/mark48.png
+!/browser/mark128.png
+!/tests/offline.js
+!/tests/offline.html
+!/tests/gate.test.js
+!/tests/form.test.js
+!/LICENSE

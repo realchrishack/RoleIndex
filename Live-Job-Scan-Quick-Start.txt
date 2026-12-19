@@ -1,0 +1,42 @@
+LIVE JOB SCAN
+
+1. Open the app
+   For the installed Apple silicon app, open Live Job Scan from
+   Finder > Go > Home > Applications. Skip to step 2.
+   For the source version, extract the entire ZIP. Keep the files together.
+   Double-click Start on Mac.command or Start on Windows.bat.
+   Leave the terminal open while you search.
+   If needed, install Python 3.9 or newer with Tk 8.6 or newer at
+   https://www.python.org/downloads/ and try again. See GUIDE.md for Linux.
+
+2. Choose where to look
+   Enter a job title. Separate alternative titles with commas.
+   For nearby jobs, choose City & radius and enter a US city and state.
+   Preview the area, change the radius or include extra cities.
+   Distances are straight-line estimates. Check the actual commute.
+   To search statewide, choose Entire state and select a state.
+   To search everywhere, use City & radius and leave both city fields blank.
+
+3. Set filters and select Find jobs
+   In Posted within, enter a whole number from 1 to 90 days. It starts at 4.
+   Open Companies to skip. Search and check multiple names or add your own.
+   Review Selected only, then choose Done. Use Clear all to reset.
+   No employer is skipped by default. All matching groups are shown.
+
+4. Review jobs
+   Click a company or location to preview a job and any available summary.
+   Click the role title in the table or preview, or choose View job.
+   Open application appears when a separate form is available.
+   Check the original listing, worksite and date before applying.
+
+5. Read your report
+   Open report shows dated roles, leads to verify and the full source index.
+   Saved reports reopens earlier searches. Keep the files private.
+
+Python checks 49 employer boards online. Remote searches also check Remotive.
+Remotive listings have a 24-hour delay and up to six hours of local caching.
+The 500 company suggestions are filters. Add public Greenhouse or Ashby board links in boards.txt for more
+sources. Missing dates are shown separately. Availability can change.
+
+No AI subscription is needed. A search never submits an application.
+Optional browser help and privacy instructions are in README.md.
