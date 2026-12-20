@@ -2,15 +2,24 @@
 
 [Get the app](../README.md#get-the-app) · [First search](#first-search) · [Reports](#reports) · [Optional browser helper](#optional-browser-helper)
 
+## Search in your browser
+
+[Open RoleIndex](https://realchrishack.github.io/RoleIndex/) → Enter a title → Choose a city or state → **Search jobs**. No installation or account needed.
+
+- Pick a US city from the suggestions to set a radius. Choose **Any date** to include undated jobs.
+- Select the board count to see which employers responded. Retry any unavailable boards.
+- Select a job → **View job** to check the original. Use the bookmark to keep it in **Saved jobs** on this browser.
+- **Download report** saves a web page you can open later. Clearing site data removes bookmarks.
+
 ## Install on an Apple silicon Mac
 
-Open the package → Install → Finder → Go → Home → Applications → **RoleIndex**.
+[Download the Mac app](https://github.com/realchrishack/RoleIndex/releases/download/v0.3.0/RoleIndex-Mac-0.3.0.zip) → Unzip → Drag **RoleIndex** to **Applications** → Open it.
 
-Python is included. This preview installer is unsigned and hasn't been notarized by Apple. If macOS blocks it, use the ZIP. Keep your security settings in place.
+Python is included. This build has no Apple Developer ID signature or notarization. If macOS blocks it, [open RoleIndex in your browser](https://realchrishack.github.io/RoleIndex/) and keep your security settings in place.
 
 ## Open the ZIP
 
-Install [desktop Python 3.9 or newer](https://www.python.org/downloads/) with Tk 8.6 or newer. Extract the whole ZIP, then open the **app** folder.
+For the source ZIP, install [desktop Python 3.9 or newer](https://www.python.org/downloads/) with Tk 8.6 or newer. Extract the whole ZIP, then open the **app** folder.
 
 - **Windows** → Double-click **Start on Windows.bat**.
 - **Mac** → Double-click **Start on Mac.command**.
@@ -20,7 +29,7 @@ Leave the terminal open during your search. [Trouble starting?](Reference.md#run
 
 ## First search
 
-**Job title or keywords** → **City & radius** or **Entire state** → **Find jobs**.
+**Desktop app** → **Job title or keywords** → **City & radius** or **Entire state** → **Find jobs**.
 
 Try "Product Designer" → Seattle, WA → 25 mi → Hybrid → 7 days. Leave the location blank to search everywhere.
 
@@ -28,15 +37,19 @@ Try "Product Designer" → Seattle, WA → 25 mi → Hybrid → 7 days. Leave th
 
 ## Reports
 
-**Open report** → Check the dates and locations → **Source coverage** shows which boards responded. Confirm details on the original posting before applying.
+**Desktop app** → **Open report** → Check the dates and locations → **Source coverage** shows which boards responded. Confirm details on the original posting before applying.
 
-**Saved reports** → Open an earlier search. Reports stay on your computer. The ZIP saves them in `app/Reports`. The installed Mac app uses the original `~/Live Job Scan Reports` folder.
+**Saved reports** → Open an earlier search. Reports stay on your computer. The source version saves them in `app/Reports`. The installed Mac app uses the original `~/Live Job Scan Reports` folder.
 
 ## Search coverage
 
-RoleIndex checks 49 employer boards on Greenhouse and Ashby. Remote searches also check Remotive, whose listings have a 24-hour delay. LinkedIn, Indeed and Glassdoor are outside this search.
+RoleIndex checks 49 employer boards on Greenhouse and Ashby. LinkedIn, Indeed and Glassdoor are outside this search.
 
-**Add employers** → Open **Tools → Edit extra employers** on the installed Mac app, or edit [app/boards.txt](../app/boards.txt) in the ZIP. Add one public Greenhouse or Ashby posting per line → Save → Run another search.
+**Browser** → State searches look for the state name or abbreviation. **Remote** also includes US remote jobs. Check eligibility on the employer’s site.
+
+**Desktop** → Results can include city names without a state, flagged **Check location**. Remote searches also check Remotive, whose listings have a 24-hour delay.
+
+**Add employers** → Open **Tools → Edit extra employers** on the installed Mac app, or edit [app/boards.txt](../app/boards.txt) in the source ZIP. Add one public Greenhouse or Ashby posting per line → Save → Run another search.
 
 ## Optional browser helper
 
