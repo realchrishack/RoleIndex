@@ -1,7 +1,4 @@
-<h1 align="center">
-  <img src="Live-Job-Scan-Icon.png" alt="" width="112" height="112"><br>
-  Live Job Scan
-</h1>
+<h1 align="center"><img src="Live-Job-Scan-Icon.png" alt="" width="112" height="112"><br>Live Job Scan</h1>
 
 <p align="center">
   <strong>Search 49 employer job boards at once.</strong><br>
