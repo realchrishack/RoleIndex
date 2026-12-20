@@ -3,24 +3,26 @@
 
 <p align="center">
   <strong>Search 49 employer job boards at once.</strong><br>
-  Compare openings side by side and save a report on your computer.<br>
-  Free for Mac, Windows and Linux. No account required.
+  Compare openings and save a report. Free, with no account or subscription.<br><br>
+  <strong><a href="https://realchrishack.github.io/RoleIndex/">Open RoleIndex in your browser →</a></strong>
 </p>
 
 ## Get the app
 
-**Mac with Apple silicon** → [Download the installer](https://github.com/realchrishack/RoleIndex/releases/download/v0.2.2/RoleIndex-Mac-0.2.2.pkg) → Install → [Open RoleIndex](docs/Guide.md#install-on-an-apple-silicon-mac)
+**Phone or computer** → [Open RoleIndex](https://realchrishack.github.io/RoleIndex/) → Start searching. No installation.
 
-**Windows, Linux or Mac** → [Download the ZIP](https://github.com/realchrishack/RoleIndex/releases/download/v0.2.2/RoleIndex-Source-0.2.2.zip) → Extract → Open **app** → [Launch instructions](docs/Guide.md#open-the-zip)
+**Apple silicon Mac** → [Download the Mac app](https://github.com/realchrishack/RoleIndex/releases/download/v0.3.0/RoleIndex-Mac-0.3.0.zip) → Unzip → Drag **RoleIndex** to **Applications**.
 
-The ZIP needs Python 3.9+ with Tk 8.6+. If macOS blocks the unsigned preview installer, use the ZIP.
+The Mac app includes Python. Apple hasn’t notarized it, so macOS may block it. If that happens, [use the browser version](https://realchrishack.github.io/RoleIndex/).
+
+**Windows, Linux or Mac** → [Download the source ZIP](https://github.com/realchrishack/RoleIndex/releases/download/v0.3.0/RoleIndex-Source-0.3.0.zip) → [Run with Python](docs/Guide.md#open-the-zip).
 
 ## Your first search
 
-1. Enter a job title → Choose a city or state → **Find jobs**
-2. Select a company to preview a role → **View job** to see the original posting
-3. **Open report** to compare results → **Saved reports** to revisit a search
+1. Enter a job title → Pick a city or state → **Search jobs** or **Find jobs**.
+2. Select a role → **View job** to read the employer’s posting.
+3. **Download report** in your browser or **Open report** on desktop.
 
 [Setup and help](docs/Guide.md) · [Search coverage](docs/Guide.md#search-coverage) · [Downloads and checksums](https://github.com/realchrishack/RoleIndex/releases/latest)
 
-![RoleIndex showing a search for hybrid product designer jobs within 25 miles of Seattle.](docs/RoleIndex-search.png)
+![RoleIndex desktop showing a search for hybrid product designer jobs within 25 miles of Seattle.](docs/RoleIndex-search.png)

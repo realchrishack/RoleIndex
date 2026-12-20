@@ -4,7 +4,11 @@
 
 ## Open RoleIndex
 
-The Apple silicon package installs RoleIndex in your home folder under Applications. Its built-in Python runs independently of any other version. The installer is unsigned and not notarized. If macOS blocks it, use the source ZIP.
+[Open the web app](https://realchrishack.github.io/RoleIndex/) for a search without setup. Your browser requests the 49 public employer feeds directly from Ashby and Greenhouse and may request details when you open a listing. These services and the host receive normal web requests. Filters run locally. Bookmarks stay in this browser. Downloaded HTML reports include links, your search criteria and board coverage.
+
+Web searches reuse results for up to five minutes. Refresh to check again. A work setup filter requires evidence of that setup. If you see few matches, clear the location or choose **Any date**. A US city radius uses straight-line distances. The desktop app adds custom boards, extra location checks and a local report history.
+
+The standalone Apple silicon app includes Python. Unzip and move RoleIndex into Applications. This build has an ad hoc signature and no Apple notarization. Use the browser version if macOS blocks it.
 
 If you used Live Job Scan, RoleIndex keeps your installed app’s employer list in `~/Live Job Scan` and your reports in `~/Live Job Scan Reports`. If you run from source, keep your original `Reports` folder and any changes you made to `boards.txt` when switching to a new download.
 
@@ -145,7 +149,9 @@ If you already have an assistant that can execute Python with internet access, y
 From the repository root, run the Python tests with Python 3.9 or newer. The JavaScript tests use a current version of Node.js. Neither suite connects to employers.
 
     python3 -B -m unittest discover -v
-    node --test tests/form.test.js tests/gate.test.js
+    node --test tests/form.test.js tests/gate.test.js tests/web.test.mjs
+
+To try the web app locally, run `python3 -m http.server 8000 --bind 127.0.0.1` at the repository root and open `http://127.0.0.1:8000/`. Opening the app requests live listings.
 
 The isolated inputs under tests exercise logic only. They never supply search results. The optional offline test page is separate from the installable extension. These checks cannot establish whether an employer's current form works with the helper.
 

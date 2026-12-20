@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10384b">
+<meta name="description" content="Search 49 employer job boards, save openings and download a report for free. No account or installation required.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.ashbyhq.com https://boards-api.greenhouse.io; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>RoleIndex · Job search</title>
+<link rel="icon" href="app/RoleIndex.png">
+<link rel="stylesheet" href="app/web.css">
+<script type="module" src="app/web.js"></script>
+</head>
+<body>
+<header>
+ <div class="wrap nav">
+  <a class="logo" href="./"><img alt="" src="app/RoleIndex.png" width="44" height="44">RoleIndex</a>
+  <nav aria-label="Job lists">
+   <button id="browse" aria-pressed="true"><i data-icon="search"></i>Find jobs</button>
+   <button id="saved" aria-pressed="false"><i data-icon="bookmark"></i>Saved jobs<span id="savedCount" hidden></span></button>
+  </nav>
+  <div class="tools">
+   <button id="about"><i data-icon="help"></i><span>How it works</span></button>
+   <a id="mac" href="https://github.com/realchrishack/RoleIndex/releases/download/v0.3.0/RoleIndex-Mac-0.3.0.zip" title="Download the Apple silicon ZIP"><i data-icon="download"></i>Mac app</a>
+  </div>
+ </div>
+</header>
+<main>
+ <section id="searchArea" aria-label="Search">
+  <div class="sky"><div class="wrap">
+   <h1>Find your next role<span>.</span></h1>
+   <p>Search 49 employer job boards.<br class="mobileOnly"> Free, no sign-up.</p>
+  </div></div>
+  <div class="wrap dock">
+   <form id="filters" autocomplete="off">
+    <div class="bar">
+     <label class="query"><i data-icon="case"></i><input type="search" id="title" aria-label="Job title or keywords" placeholder="Job title or keywords" maxlength="160"></label>
+     <div class="location">
+      <label><i data-icon="pin"></i><input type="search" id="location" aria-label="City, state or country" placeholder="City, state or country" maxlength="90" role="combobox" aria-controls="suggestions" aria-autocomplete="list" aria-expanded="false"></label>
+      <div id="suggestions" role="listbox" aria-label="Locations" hidden></div>
+     </div>
+     <button type="submit" class="solid"><i data-icon="search"></i>Search jobs</button>
+    </div>
+    <div class="filterrow">
+     <label class="filter"><i data-icon="building"></i><select id="mode" aria-label="Work setup">
+      <option value="">Work setup</option><option>Remote</option><option>Hybrid</option><option>On-site</option>
+     </select><i data-icon="down"></i></label>
+     <label class="filter"><i data-icon="calendar"></i><select id="days" aria-label="Date posted">
+      <option value="0">Any date</option><option value="1">Past 24 hours</option><option value="4" selected>Past 4 days</option><option value="7">Past week</option><option value="14">Past 2 weeks</option><option value="30">Past month</option><option value="90">Past 90 days</option>
+     </select><i data-icon="down"></i></label>
+     <label class="filter" id="radiusFilter" hidden><i data-icon="target"></i><select id="radius" aria-label="Search radius">
+      <option value="0">City only</option><option value="10">10 miles</option><option value="25" selected>25 miles</option><option value="50">50 miles</option><option value="100">100 miles</option>
+     </select><i data-icon="down"></i></label>
+     <button type="button" class="filter" id="employers"><i data-icon="sliders"></i><span>Exclude companies</span><i data-icon="down"></i></button>
+     <button class="link" id="reset" type="reset">Reset</button>
+     <button class="coverage" id="coverage" type="button"><span class="indicator"></span><span id="boardCount">Checking boards</span><i data-icon="right"></i></button>
+    </div>
+   </form>
+   <p id="areaNote" hidden></p>
+  </div>
+ </section>
+ <section class="wrap results" aria-label="Results">
+  <div class="actions">
+   <h2 id="heading">Job openings</h2>
+   <label class="sort"><i data-icon="sort"></i><select id="sort" aria-label="Sort jobs"><option value="date">Newest first</option><option value="company">Company A–Z</option></select><i data-icon="down"></i></label>
+   <button id="refresh" title="Refresh employer boards" aria-label="Refresh employer boards"><i data-icon="refresh"></i></button>
+   <button id="report" disabled><i data-icon="download"></i> <span>Download report</span></button>
+  </div>
+  <div id="notice" role="status" hidden></div>
+  <div class="panes">
+   <div class="collection">
+    <div id="list"><p class="empty">Connecting to employers…</p></div>
+    <button id="more" hidden>Show more jobs<i data-icon="down"></i></button>
+   </div>
+   <article id="details" aria-label="Job details" tabindex="-1" hidden></article>
+  </div>
+ </section>
+ <noscript>Enable JavaScript to search here or download RoleIndex from GitHub.</noscript>
+</main>
+<footer class="wrap"><span>RoleIndex by <a href="https://github.com/realchrishack">@realchrishack</a></span><a href="https://github.com/realchrishack/RoleIndex">GitHub <i data-icon="external"></i></a><a href="https://github.com/realchrishack/RoleIndex/blob/main/docs/Guide.md">Help</a></footer>
+<dialog id="modal" aria-labelledby="modalTitle">
+ <div class="modalHead"><h2 id="modalTitle">How it works</h2><button type="button" aria-label="Close" id="close"><i data-icon="x"></i></button></div>
+ <div id="modalBody"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
