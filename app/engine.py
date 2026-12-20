@@ -1,0 +1,150 @@
+"""Shared data for the desktop window. All job requests and filtering run in Python."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
+from html import unescape
+from pathlib import Path
+
+import job_scan as scan
+
+
+ROOT = Path(__file__).resolve().parent
+INSTALLED = (ROOT / "installed.flag").is_file()
+
+
+def data_folder():
+    return Path.home() / "Live Job Scan" if INSTALLED else ROOT
+
+
+STATE_NAMES = tuple(sorted(scan._STATES.values()))
+days_to_hours = scan.days_to_hours
+
+
+def company_names():
+    """Combine the offline suggestions with configured employers."""
+    names = [company for group in scan.BOARDS.values() for company in group.values()]
+    try:
+        names.extend((ROOT / "companies.txt").read_text(encoding="utf-8").splitlines())
+    except OSError:
+        pass
+    return sorted({n.strip() for n in names if n.strip()}, key=str.casefold)
+
+
+def suggest(text):
+    return scan.city_index(download=False).suggest(text)
+
+
+def get_area(place, miles, extras="", state=""):
+    area = scan.Area(place, miles, extras, state=state)
+    return {"label": area.label, "places": area.places, "warning": area.warning}
+
+
+def job_info(group, args, now):
+    # Keep links that belong to this exact listing, never a sibling's application form.
+    job = group[0]
+    direct = scan.safe_link(job.get("apply_url"))
+    if job["held"] or job["date_state"] == "conflicting" or direct == job["url"]:
+        direct = ""
+    stamp = job.get("posted")
+    location = job["location"] or "Location unclear"
+    if job.get("area_name") and job["area_name"] not in location and " / " in location:
+        location = job["area_name"] + " · other locations in report"
+    reason = unescape(scan.review_reason(group, args))
+    if len(group) > 1:
+        reason += " See the report for all " + str(len(group)) + " listing links."
+    return {
+        "title": job["title"], "company": job["company"] or "Employer unclear",
+        "location": location, "distance": scan.distance_text(job), "miles": job.get("miles"),
+        "workplace": job["mode"], "date": scan.evidence(job, now, True),
+        "pay": job["pay"], "reason": reason, "summary": job.get("summary", ""),
+        "url": "" if job["held"] else job["url"], "apply_url": direct,
+        "held": job["held"], "recent": job["date_state"] == "in window",
+        "remote_check": job.get("remote_check", ""),
+        "timestamp": stamp.timestamp() if stamp else None,
+    }
+
+
+def report_folders():
+    if INSTALLED:
+        return (Path.home() / "Live Job Scan Reports",)
+    return (ROOT / "Reports", Path.home() / "Live Job Scan Reports")
+
+
+def saved_reports():
+    for folder in report_folders():
+        try:
+            if folder.is_dir() and any(path.is_file() for path in folder.glob("Job-Search-*.html")):
+                return folder
+        except OSError:
+            continue
+    return None
+
+
+def write_report(page, now):
+    name = now.strftime("Job-Search-%Y%m%d-%H%M%S-%f.html")
+    for folder in report_folders():
+        try:
+            folder.mkdir(mode=0o700, exist_ok=True)
+            path = folder / name
+            with open(path, "x", encoding="utf-8", opener=scan.private_create) as report:
+                report.write(page)
+            return str(path.resolve())
+        except OSError:
+            continue
+    raise OSError("Could not save your report. Check the free space and folder permissions on your computer.")
+
+
+def search(role, place, miles, extras, workplace, hours, exclude, progress=lambda message: None, state=""):
+    area = scan.Area(place, miles, extras, state=state)
+    if hours is not None and (type(hours) is not int or not 1 <= hours <= 87600):
+        raise ValueError("Please choose a time window.")
+    args = argparse.Namespace(role=role.strip(), location=place.strip(), area=area, radius=miles, also=extras.strip(),
+                              workplace=workplace, hours=hours, exclude_company=exclude, state=area.state,
+                              history=None, limit=None)
+    scan.screen([], args, datetime.now().astimezone())
+    custom = data_folder() / "boards.txt"
+    boards = scan.search_boards(workplace, added=scan.extra_boards(custom) if custom.exists() else [])
+    label = "job boards" if scan.REMOTIVE in boards else "employer boards"
+    progress(f"Checking {len(boards)} {label}…")
+    # As each source finishes, update the window. Restore board order for the report.
+    received = {}
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        requests = {pool.submit(scan.fetch, board): board for board in boards}
+        for ready in as_completed(requests):
+            board = requests[ready]
+            try:
+                received[board] = ready.result()
+            except (OSError, ValueError, scan.HTTPException):
+                received[board] = [], "could not read this board"
+            progress(f"Checked {len(received)} of {len(boards)} {label}")
+    rows, coverage = [], []
+    for board in boards:
+        source, slug = board
+        jobs, error = received[board]
+        name = scan.source_label(source, slug)
+        coverage.append((name, len(jobs), error))
+        rows.extend(jobs)
+    failed = sum(bool(error) for _, _, error in coverage)
+    if failed == len(boards):
+        errors = sorted({error for _, _, error in coverage if error})
+        raise OSError(f"No {label} responded. All {failed} feeds failed " +
+                      "(" + ", ".join(errors) + "). Check your connection and try again. No report was created.")
+    progress("Grouping jobs and saving your report…")
+    now = datetime.now().astimezone()
+    audit = []
+    groups, _counts = scan.screen(rows, args, now, audit=audit)
+    report = write_report(scan.report(groups, _counts, coverage, now, args, audit), now)
+    warning = area.warning
+    if failed:
+        first = next((name, error) for name, _, error in coverage if error)
+        warning = (f"{failed} of {len(boards)} boards unavailable. {first[0]} ({first[1]}). "
+                   "See Source coverage in the report. " + warning)
+    lookback = "Any date" if hours is None else f"Last {hours} hours"
+    if hours and hours % 24 == 0:
+        lookback = "Last " + scan.plural(hours // 24, "day")
+    criteria = [role.strip() or "All titles", area.label, workplace or "Any work setup", lookback]
+    if exclude:
+        criteria.append(scan.plural(len(scan.excluded_companies(exclude)), "company", "companies") + " skipped")
+    return {"state": area.state, "jobs": [job_info(g, args, now) for g in groups], "criteria": "   ·   ".join(criteria),
+            "report": report, "sources": len(boards), "failed": failed, "records": len(rows),
+            "warning": warning.strip()}
