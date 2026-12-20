@@ -252,13 +252,13 @@ class Launchpad:
         tk.Frame(self.root, bg="#34baa4", height=4).pack(fill="x")
         header = tk.Frame(self.root, bg=NAVY, padx=22, pady=12)
         header.pack(fill="x")
-        mark = tk.Canvas(header, width=32, height=32, bg=NAVY, highlightthickness=0)
-        mark.pack(side="left", padx=(0, 12))
         mint = "#7fe3d1"
-        mark.create_rectangle(11, 4, 21, 11, outline=mint, width=2)
-        mark.create_rectangle(2, 10, 30, 28, fill=NAVY, outline=mint, width=2)
-        mark.create_line(2, 17, 16, 20, 30, 17, fill=mint, width=2)
-        mark.create_rectangle(14, 17, 18, 22, fill=mint, outline=mint)
+        self.brand_icon = tk.PhotoImage(file=str(engine.ROOT / "mark32.png"))
+        tk.Label(header, image=self.brand_icon, bg=NAVY, borderwidth=0,
+                 highlightthickness=0).pack(side="left", padx=(0, 8))
+        if sys.platform != "darwin":
+            self.window_icon = tk.PhotoImage(file=str(engine.ROOT / "RoleIndex.png"))
+            self.root.iconphoto(True, self.window_icon, self.brand_icon)
         label(header, "RoleIndex", 19, WHITE, True).pack(side="left")
         families = {name.casefold(): name for name in tkfont.families(root=self.root)}
         brand_face = next((families[k] for k in ("open sans medium", "open sans", "segoe ui semibold",

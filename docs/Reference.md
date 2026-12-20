@@ -1,4 +1,8 @@
-# Opening the search window
+# RoleIndex reference
+
+[Back to the short guide](Guide.md)
+
+## Open RoleIndex
 
 The Apple silicon package installs RoleIndex in your home folder under Applications. Its built-in Python runs independently of any other version. The installer is unsigned and not notarized. If macOS blocks it, use the source ZIP.
 
@@ -6,7 +10,7 @@ If you used Live Job Scan, RoleIndex keeps your installed app’s employer list 
 
 ## Running from the source ZIP
 
-If the launcher doesn't open, check that you extracted the ZIP and installed [Python 3.9 or newer](https://www.python.org/downloads/). Open a terminal in the folder containing `job_scan.py`. On a Mac you can type `cd` followed by a space, drag the extracted folder into Terminal and press Return. On Windows open the folder, type `cmd` in File Explorer's address bar and press Enter. Only run code from sources you trust.
+If the launcher doesn't open, check that you extracted the ZIP and installed [Python 3.9 or newer](https://www.python.org/downloads/). Open a terminal inside the extracted `app` folder containing `job_scan.py`. Run all search commands below from that folder. On a Mac you can type `cd` followed by a space, drag the extracted folder into Terminal and press Return. On Windows open the folder, type `cmd` in File Explorer's address bar and press Enter. Only run code from sources you trust.
 
 **Mac or Linux**
 
@@ -28,7 +32,7 @@ Select **Entire state**, then choose a US state, the District of Columbia or Pue
 
 Select **Companies to skip**. Search by name, check multiple companies and use **Selected only** to review your choices. **Add** includes a custom company and **Clear all** removes all your choices. Select **Done** to return to the search. The selections stay in memory during this session.
 
-The offline [suggestion file](companies.txt) contains 500 US company names sorted alphabetically from the [2026 Fortune 500](https://fortune.com/ranking/fortune500/), checked against the [Best Firms company table](https://www.bestfirms.org/fortune-500-companies-list/) on December 18, 2026. The menu also includes the scanner’s built-in employers. Starting a new session selects none of them.
+The offline [suggestion file](../app/companies.txt) contains 500 US company names sorted alphabetically from the [2026 Fortune 500](https://fortune.com/ranking/fortune500/), checked against the [Best Firms company table](https://www.bestfirms.org/fortune-500-companies-list/) on December 18, 2026. The menu also includes the scanner’s built-in employers. Starting a new session selects none of them.
 
 Filtering uses the full employer name. Capitalization, punctuation and common endings such as Inc., LLC and Corp. are normalized. Different brands and subsidiaries may need separate selections. Skipped jobs stay in the full source index for transparency. These suggestions do not expand the list of employer feeds.
 
@@ -138,9 +142,9 @@ If you already have an assistant that can execute Python with internet access, y
 
 ## Offline checks for contributors
 
-Run the Python tests with Python 3.9 or newer. The JavaScript tests use a current version of Node.js. Neither suite connects to employers.
+From the repository root, run the Python tests with Python 3.9 or newer. The JavaScript tests use a current version of Node.js. Neither suite connects to employers.
 
-    python3 -B -m unittest -v
+    python3 -B -m unittest discover -v
     node --test tests/form.test.js tests/gate.test.js
 
 The isolated inputs under tests exercise logic only. They never supply search results. The optional offline test page is separate from the installable extension. These checks cannot establish whether an employer's current form works with the helper.

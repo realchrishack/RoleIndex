@@ -15,7 +15,7 @@ import job_scan as scan
 
 class Filters(unittest.TestCase):
     def test_suggestions_and_board_employers(self):
-        supplied = Path(__file__).with_name("companies.txt").read_text(encoding="utf-8").splitlines()
+        supplied = (engine.ROOT / "companies.txt").read_text(encoding="utf-8").splitlines()
         self.assertEqual(len(supplied), 500)
         self.assertEqual(len({scan.employer_key(name) for name in supplied}), 500)
         names = engine.company_names()

@@ -681,7 +681,7 @@ def _archive(data):
 
 def _download():
     deadline = time.monotonic() + 15
-    request = Request(CENSUS_URL, headers={"User-Agent": "RoleIndex/0.2.1"})
+    request = Request(CENSUS_URL, headers={"User-Agent": "RoleIndex/0.2.2"})
     data = bytearray()
     with build_opener(NoRedirect).open(request, timeout=6) as response:
         if response.status != 200 or response.geturl() != CENSUS_URL:
