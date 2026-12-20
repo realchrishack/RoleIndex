@@ -47,3 +47,10 @@
 !/tests/test_report.py
 !/tests/test_state.py
 !/tests/test_summary.py
+!/index.html
+!/app/web.js
+!/app/search.js
+!/app/boards.js
+!/app/web.css
+!/app/coast.svg
+!/tests/web.test.mjs
