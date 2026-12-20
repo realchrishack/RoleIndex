@@ -1,10 +1,31 @@
-# Live Job Scan
+<h1 align="center">
+  <img src="Live-Job-Scan-Icon.png" alt="" width="112" height="112"><br>
+  Live Job Scan
+</h1>
 
-Search 49 employer job boards from one desktop window. Pick a city and radius or an entire state, compare openings and follow links to the original postings. The app is free to download and use. No AI account or subscription is required.
+<p align="center">
+  <strong>Search 49 employer job boards at once.</strong><br>
+  Free for Mac, Windows and Linux. No account or subscription required.
+</p>
 
-By [@realchrishack](https://github.com/realchrishack) · [Version 0.2.0 and checksums](https://github.com/realchrishack/Live-Job-Scan/releases/tag/v0.2.0)
+<p align="center">
+  <a href="#get-the-app"><strong>Get the app</strong></a> &nbsp;·&nbsp;
+  <a href="Live-Job-Scan-Quick-Start.txt">Quick start</a> &nbsp;·&nbsp;
+  <a href="GUIDE.md">User guide</a>
+</p>
+
+![Live Job Scan on macOS showing 123 locations within 25 miles of Seattle for a hybrid Product Designer search.](Live-Job-Scan-Screenshot.png)
+
+## Features
+
+- **Preview your search area.** See which towns fall within your radius or search a whole state.
+- **Narrow the list.** Filter by title, work setup and posting date. Skip employers you choose.
+- **Compare openings.** Sort by date or distance, preview roles and open the original postings.
+- **Save a local report.** See which boards responded and which listings need a date check.
 
 ## Get the app
+
+[Version 0.2.0 and checksums](https://github.com/realchrishack/Live-Job-Scan/releases/tag/v0.2.0) · By [@realchrishack](https://github.com/realchrishack)
 
 **Apple silicon Mac** · [Download the Mac installer](https://github.com/realchrishack/Live-Job-Scan/releases/download/v0.2.0/Live-Job-Scan-Mac-0.2.0.pkg)
 
