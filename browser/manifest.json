@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Live Job Scan • Application Helper",
+  "name": "RoleIndex • Application Helper",
   "description": "Fill the contact fields you choose on supported job applications. Review each application before sending it.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minimum_chrome_version": "106",
   "permissions": [
     "activeTab",
@@ -13,7 +13,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Live Job Scan",
+    "default_title": "RoleIndex",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "mark16.png",

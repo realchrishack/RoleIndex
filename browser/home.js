@@ -14,7 +14,7 @@ if (installed) {
     byId("enable").textContent = contact ? "Save changes" : "Turn on application help";
     byId("clear").hidden = !contact;
   }
-  const showError = () => {byId("profileNote").textContent="Could not update this browser session. Reopen Live Job Scan and try again.";};
+  const showError = () => {byId("profileNote").textContent="Could not update this browser session. Reopen RoleIndex and try again.";};
   sync().catch(showError);
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "session" && changes.contact) sync().catch(showError);
@@ -35,7 +35,7 @@ if (installed) {
     try {
       await session.set({contact:values,profileVersion:crypto.randomUUID(),drafts:{}});
       await sync();
-      note.textContent="Ready. Open an application, then click Live Job Scan in your browser’s extensions menu.";
+      note.textContent="Ready. Open an application, then click RoleIndex in your browser’s extensions menu.";
     }catch{showError();}
   });
   byId("clear").onclick=async()=>{
