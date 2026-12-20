@@ -142,7 +142,7 @@ class Launchpad:
         self.events, self.requests = Queue(), Queue()
         self.inputs = []
         self.sort_by, self.descending = "", False
-        root.title("Live Job Scan")
+        root.title("RoleIndex")
         root.configure(bg=BG)
         root.geometry(f"{min(1060, root.winfo_screenwidth()-24)}x{min(760, root.winfo_screenheight()-80)}")
         root.minsize(760, 440)
@@ -259,7 +259,7 @@ class Launchpad:
         mark.create_rectangle(2, 10, 30, 28, fill=NAVY, outline=mint, width=2)
         mark.create_line(2, 17, 16, 20, 30, 17, fill=mint, width=2)
         mark.create_rectangle(14, 17, 18, 22, fill=mint, outline=mint)
-        label(header, "Live Job Scan", 19, WHITE, True).pack(side="left")
+        label(header, "RoleIndex", 19, WHITE, True).pack(side="left")
         families = {name.casefold(): name for name in tkfont.families(root=self.root)}
         brand_face = next((families[k] for k in ("open sans medium", "open sans", "segoe ui semibold",
                                                    "helvetica neue medium") if k in families), FAMILY)

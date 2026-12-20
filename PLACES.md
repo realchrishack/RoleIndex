@@ -17,4 +17,4 @@ The source files are in the [2026 Gazetteer directory](https://www2.census.gov/g
 | lat | INTPTLAT | Representative latitude in decimal degrees |
 | lon | INTPTLONG | Representative longitude in decimal degrees |
 
-The geographic data come from the Census Bureau. The search logic, distance estimates and job results are produced by Live Job Scan.
+The geographic data come from the Census Bureau. The search logic, distance estimates and job results are produced by RoleIndex.

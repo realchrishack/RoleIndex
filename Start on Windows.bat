@@ -39,7 +39,7 @@ popd
 exit /b 0
 
 :stopped
-echo Live Job Scan stopped. See the error above.
+echo RoleIndex stopped. See the error above.
 :text_tip
 echo With Python 3.9+ you can run py -3 -IB job_scan.py --ask in this folder for a text search.
 goto failure
@@ -51,7 +51,7 @@ popd
 goto wait_error
 
 :folder_error
-echo Could not open the Live Job Scan folder.
+echo Could not open the RoleIndex folder.
 :wait_error
 pause
 exit /b 1

@@ -1,7 +1,7 @@
-LIVE JOB SCAN
+RoleIndex
 
 1. Open the app
-   For the installed Apple silicon app, open Live Job Scan from
+   For the installed Apple silicon app, open RoleIndex from
    Finder > Go > Home > Applications. Skip to step 2.
    For the source version, extract the entire ZIP. Keep the files together.
    Double-click Start on Mac.command or Start on Windows.bat.

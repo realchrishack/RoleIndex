@@ -681,7 +681,7 @@ def _archive(data):
 
 def _download():
     deadline = time.monotonic() + 15
-    request = Request(CENSUS_URL, headers={"User-Agent": "LiveJobScan/1.0"})
+    request = Request(CENSUS_URL, headers={"User-Agent": "RoleIndex/0.2.1"})
     data = bytearray()
     with build_opener(NoRedirect).open(request, timeout=6) as response:
         if response.status != 200 or response.geturl() != CENSUS_URL:
@@ -1896,7 +1896,7 @@ def report(groups, counts, coverage, now, args, audit=None):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
-<title>Job scan | {esc(area)} | {now:%b %d, %Y}</title>
+<title>RoleIndex | {esc(area)} | {now:%b %d, %Y}</title>
 <style>{REPORT_CSS}</style></head><body><main id="top">
 <header><small>{esc(area.upper())} &nbsp; / &nbsp; {window} &nbsp; / &nbsp; {now.strftime("%b %d, %Y").upper()}</small>
 <h1>{plural(len(records), "listing link")}, {headline}</h1>
@@ -2138,7 +2138,7 @@ def extra_boards(path):
 
 
 def guided_filters(args):
-    print("\nLIVE JOB SCAN\n")
+    print("\nRoleIndex\n")
     print("Press Enter to keep a default. Use commas between titles and semicolons between cities.")
     print("No sign-in, resume or AI subscription is needed.\n")
     args.role = input("1. Which job titles or keywords? [Any] ").strip() or args.role

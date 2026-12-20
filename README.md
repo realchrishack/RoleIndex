@@ -1,4 +1,5 @@
-<h1 align="center"><img src="Live-Job-Scan-Icon.png" alt="" width="112" height="112"><br>Live Job Scan</h1>
+<a name="live-job-scan"></a>
+<h1 align="center"><img src="Live-Job-Scan-Icon.png" alt="" width="112" height="112"><br>RoleIndex</h1>
 
 <p align="center">
   <strong>Search 49 employer job boards at once.</strong><br>
@@ -11,7 +12,7 @@
   <a href="GUIDE.md">User guide</a>
 </p>
 
-![Live Job Scan on macOS showing 123 locations within 25 miles of Seattle for a hybrid Product Designer search.](Live-Job-Scan-Screenshot.png)
+![RoleIndex on macOS showing 123 locations within 25 miles of Seattle for a hybrid Product Designer search.](Live-Job-Scan-Screenshot.png)
 
 ## Features
 
@@ -22,15 +23,15 @@
 
 ## Get the app
 
-[Version 0.2.0 and checksums](https://github.com/realchrishack/Live-Job-Scan/releases/tag/v0.2.0) · By [@realchrishack](https://github.com/realchrishack)
+[Version 0.2.1 and checksums](https://github.com/realchrishack/RoleIndex/releases/tag/v0.2.1) · By [@realchrishack](https://github.com/realchrishack)
 
-**Apple silicon Mac** · [Download the Mac installer](https://github.com/realchrishack/Live-Job-Scan/releases/download/v0.2.0/Live-Job-Scan-Mac-0.2.0.pkg)
+**Apple silicon Mac** · [Download the Mac installer](https://github.com/realchrishack/RoleIndex/releases/download/v0.2.1/RoleIndex-Mac-0.2.1.pkg)
 
 This preview includes Python. The installer is unsigned and has not been notarized by Apple. macOS may block it. If that happens, use the source download below. Keep your Mac’s security settings in place.
 
-Open the package and complete installation. In Finder, choose **Go → Home → Applications**, then open **Live Job Scan**. Reports go to **Live Job Scan Reports** in your home folder. To uninstall, quit and move the app to the Trash. Your reports stay on your Mac.
+Open the package and complete installation. In Finder, choose **Go → Home → Applications**, then open **RoleIndex**. RoleIndex saves reports in **~/Live Job Scan Reports** so you can reopen earlier searches. To uninstall, quit and move the app to the Trash. Your reports stay on your Mac.
 
-**Windows, Mac or Linux** · [Download the source ZIP](https://github.com/realchrishack/Live-Job-Scan/releases/download/v0.2.0/Live-Job-Scan-Source-0.2.0.zip)
+**Windows, Mac or Linux** · [Download the source ZIP](https://github.com/realchrishack/RoleIndex/releases/download/v0.2.1/RoleIndex-Source-0.2.1.zip)
 
 Extract the entire ZIP. This version needs [desktop Python 3.9 or newer](https://www.python.org/downloads/) with Tk 8.6 or newer. Double-click **Start on Windows.bat** or **Start on Mac.command**. Leave the terminal open while you search. On Linux, run `python3 -IB launchpad.py` from the extracted directory. See the [launch guide](GUIDE.md) for help. The Windows launcher has not been tested on Windows for this preview.
 
@@ -63,7 +64,7 @@ You can skip this section and still use the entire search.
 
 1. Keep the extracted source folder on your computer. If you used the Mac installer, choose **Tools → Set up optional browser helper** to get the browser folder. In desktop Chrome or Brave, open **Extensions** and **Manage extensions**. Only install code you trust. Turn on **Developer mode**, select **Load unpacked** and choose the [browser](browser) folder.
 2. In the new tab, enter only the contact details you want to reuse. Select **Turn on application help**. You can also get here through the extension menu.
-3. When you choose a job, open the employer's application in that browser. Select **Live Job Scan** in the extensions menu, then **Check form**. Review the fields, uncheck anything you want to skip and choose **Fill selected**. The site may receive those details immediately.
+3. When you choose a job, open the employer's application in that browser. Select **RoleIndex** in the extensions menu, then **Check form**. Review the fields, uncheck anything you want to skip and choose **Fill selected**. The site may receive those details immediately.
 4. Attach your résumé, answer the remaining questions and check the whole application. You handle logins, verification, consent and signatures.
 5. To send it, use the employer's submit button **once** or reopen the helper and choose **Review submission** if available. For the helper to send it, check the confirmation box and choose **Submit this application**. Always look for the employer's confirmation before trying again.
 

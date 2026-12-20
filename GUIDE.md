@@ -1,6 +1,8 @@
 # Opening the search window
 
-The Apple silicon package installs Live Job Scan in your home folder under Applications. Its built-in Python runs independently of any other version. The installer is unsigned and not notarized. If macOS blocks it, use the source ZIP.
+The Apple silicon package installs RoleIndex in your home folder under Applications. Its built-in Python runs independently of any other version. The installer is unsigned and not notarized. If macOS blocks it, use the source ZIP.
+
+If you used Live Job Scan, RoleIndex keeps your installed app’s employer list in `~/Live Job Scan` and your reports in `~/Live Job Scan Reports`. If you run from source, keep your original `Reports` folder and any changes you made to `boards.txt` when switching to a new download.
 
 ## Running from the source ZIP
 
@@ -126,7 +128,7 @@ The optional extension fills selected blank contact fields in a supported form o
 
 Review your records first. The helper remembers its own send attempts during this session only. It cannot confirm that the employer received an application or track manual applications across sessions. There is no automatic transfer to a history file. If you're unsure, look for a confirmation or check your applicant account before sending anything else.
 
-To remove the extension, open **Manage extensions**, find **Live Job Scan** and choose **Remove**. You can still run Python.
+To remove the extension, open **Manage extensions**, find **RoleIndex** and choose **Remove**. You can still run Python.
 
 Python requests public feeds from [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) and [Greenhouse](https://developers.greenhouse.io/job-board.html). Services receive normal request information such as your network address and the board being requested. Filters and history are processed locally. Keep private reports, board lists, imports, résumés, passwords and sign-in links out of public folders. Share the original clean download.
 
