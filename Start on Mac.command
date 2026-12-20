@@ -7,7 +7,7 @@ launchpad_failure() {
     exit 1
 }
 
-cd -- "$(dirname -- "$0")" || launchpad_failure "Could not open the Live Job Scan folder."
+cd -- "$(dirname -- "$0")" || launchpad_failure "Could not open the RoleIndex folder."
 for item in launchpad.py engine.py job_scan.py company_picker.py companies.txt places.csv boards.txt; do
     [[ -f "$item" ]] || launchpad_failure "Missing $item. Extract the entire ZIP and open this launcher inside that folder."
 done
@@ -22,7 +22,7 @@ for runner in /Library/Frameworks/Python.framework/Versions/Current/bin/python3 
         continue
     fi
     "$runner" -IB -c "$probe" >/dev/null 2>&1 || continue
-    "$runner" -IB launchpad.py || launchpad_failure "Live Job Scan stopped. See the error above. For a text search, run python3 -IB job_scan.py --ask in this folder."
+    "$runner" -IB launchpad.py || launchpad_failure "RoleIndex stopped. See the error above. For a text search, run python3 -IB job_scan.py --ask in this folder."
     exit 0
 done
 
