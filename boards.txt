@@ -1,5 +1,0 @@
-# Optional. The 49 built-in employer boards are already included.
-# To add companies, paste one public Greenhouse or Ashby job link per line below.
-# Use links starting with https://jobs.ashbyhq.com/ or https://job-boards.greenhouse.io/
-# Include the company name from the URL. Never paste sign-in links or passwords.
-# Lines starting with # are ignored. Save this as a plain text file.
