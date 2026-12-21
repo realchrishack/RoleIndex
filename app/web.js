@@ -1,6 +1,6 @@
 import {names, queries, collect, primaryJob, exchange, boardName, jobDate, onSource, coverageRows,
-  jobSpyRows, fetchIndex, combineCards, cardId, linkedInSearch} from './primary.js?v=0.6.0';
-import {fetchLinkedIn} from './linkedin.js?v=0.6.0';
+  jobSpyRows, fetchIndex, combineCards, cardId, linkedInSearch} from './primary.js?v=0.6.1';
+import {fetchLinkedIn} from './linkedin.js?v=0.6.1';
 import {boards, normal, cityIndex, areaFor, suggestions, scan, search, publicURL, description, DAY} from './search.js?v=0.5.0';
 import {states} from './boards.js';
 
@@ -99,7 +99,11 @@ const linkedin=linkedInSearch(fetchLinkedIn,()=>render({preserve:true}));
 const liveNotes={
   pending:'Searching LinkedIn… The first search can take a minute.',
   partial:'LinkedIn returned partial results. Select LinkedIn to check more jobs.',
-  rate_limited:'LinkedIn limited this search. Try again later or select LinkedIn to search there.',
+  get rate_limited() {
+    const {retryAt}=linkedin.state;
+    const hint=retryAt ? 'Try again after '+new Date(retryAt).toLocaleString() : 'Try again later';
+    return 'LinkedIn search is temporarily limited. '+hint+' or select LinkedIn to search there.';
+  },
   timeout:'LinkedIn timed out. Try again or select LinkedIn to search there.',
   unavailable:'LinkedIn is unavailable. Try again or select LinkedIn to search there.'
 };
