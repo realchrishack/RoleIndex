@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#10384b">
 <meta name="description" content="Combine employer listings with Indeed, Glassdoor and LinkedIn jobs, save openings and download a report for free. No account or installation required.">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.ashbyhq.com https://boards-api.greenhouse.io; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.ashbyhq.com https://boards-api.greenhouse.io https://raw.githubusercontent.com/realchrishack/RoleIndex/public-index/listings.json; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>RoleIndex · Job search</title>
 <link rel="icon" href="app/RoleIndex.png">
-<link rel="stylesheet" href="app/web.css?v=0.4.1">
-<script type="module" src="app/web.js?v=0.4.1"></script>
+<link rel="stylesheet" href="app/web.css?v=0.5.0">
+<script type="module" src="app/web.js?v=0.5.0"></script>
 </head>
 <body>
 <header>
@@ -22,7 +22,7 @@
   </nav>
   <div class="tools">
    <button id="about"><i data-icon="help"></i><span>How it works</span></button>
-   <a id="mac" href="https://github.com/realchrishack/RoleIndex/releases/download/v0.4.1/RoleIndex-Mac-0.4.1.zip" title="Download the Apple silicon ZIP"><i data-icon="download"></i>Mac app</a>
+   <a id="mac" href="https://github.com/realchrishack/RoleIndex/releases/download/v0.5.0/RoleIndex-Mac-0.5.0.zip" title="Download the Apple silicon ZIP"><i data-icon="download"></i>Mac app</a>
   </div>
  </div>
 </header>
@@ -30,7 +30,7 @@
  <section id="searchArea" aria-label="Search">
   <div class="sky"><div class="wrap">
    <h1>Find your next role<span>.</span></h1>
-   <p>Search 49 employers for free.<br class="mobileOnly"> Add results from 3 job boards.</p>
+   <p>Search 49 employers and recent listings<br class="mobileOnly"> from 3 job boards for free.</p>
   </div></div>
   <div class="wrap dock">
    <form id="filters" autocomplete="off">
@@ -59,14 +59,14 @@
     <section class="boardBar" aria-label="Job boards">
      <div class="boardHead">
       <h2>Job boards</h2>
-      <span class="small" id="boardHint">Open a board → Copy results → Paste here</span>
-      <label id="boardChoice" hidden><input type="checkbox" id="includeBoards" checked> Search these three in new tabs with Search jobs</label>
-      <button type="button" class="link" id="manageBoards">Add results <i data-icon="right"></i></button>
+      <span class="small" id="boardHint">A sample of recent US jobs rotates by location. Select a board name for a live search.</span>
+      <button type="button" class="link" id="manageBoards">More options <i data-icon="right"></i></button>
      </div>
      <div id="boardTiles"></div>
      <div class="boardFoot">
       <span id="boardSummary" role="status"></span>
       <button type="button" class="link" id="showUndated" hidden>Use any date</button>
+      <label id="boardChoice" hidden><input type="checkbox" id="includeBoards" autocomplete="off"> Open all three boards in new tabs when I search</label>
      </div>
     </section>
    </form>
@@ -77,7 +77,7 @@
   <div class="actions">
    <h2 id="heading">Job openings</h2>
    <label class="sort"><i data-icon="sort"></i><select id="sort" aria-label="Sort jobs"><option value="date">Newest first</option><option value="company">Company A–Z</option></select><i data-icon="down"></i></label>
-   <button id="refresh" title="Refresh employer boards" aria-label="Refresh employer boards"><i data-icon="refresh"></i></button>
+   <button id="refresh" title="Refresh sources" aria-label="Refresh sources"><i data-icon="refresh"></i></button>
    <button id="report" disabled><i data-icon="download"></i> <span>Download report</span></button>
   </div>
   <div id="notice" role="status" hidden></div>
