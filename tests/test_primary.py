@@ -22,6 +22,12 @@ LINKED = """<div class="base-search-card job-search-card"><a href="/jobs/view/en
 
 
 class PrimaryBoards(unittest.TestCase):
+    def setUp(self):
+        # Direct-only tests run offline with an empty shared index.
+        index = patch.object(primary, "recent_index", return_value=[])
+        index.start()
+        self.addCleanup(index.stop)
+
     def test_cards_are_clean_and_keep_link_evidence(self):
         job, = primary.parse("indeed", INDEED*2)
         self.assertEqual((job["url"],job["hours_ago"]),("https://www.indeed.com/viewjob?jk=0123456789abcdef",3))
