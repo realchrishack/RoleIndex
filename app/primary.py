@@ -1,5 +1,8 @@
-"""Read public job cards and local board exports, without cookies."""
+"""Public listings, with an ephemeral WebKit view in the packaged Mac app."""
 import csv
+from pathlib import Path
+import subprocess
+import sys
 import io
 import time
 from datetime import datetime, timezone
@@ -15,6 +18,18 @@ import job_scan as scan
 
 NAMES = {"indeed": "Indeed", "glassdoor": "Glassdoor", "linkedin": "LinkedIn"}
 LIMIT = 12_000_000
+# State IDs used by Glassdoor public search URLs (IS<number>).
+GLASS_STATES = {
+    "AL": "105", "AK": "496", "AZ": "483", "AR": "1892", "CA": "2280", "CO": "2519",
+    "CT": "2697", "DE": "3523", "DC": "1211", "FL": "3318", "GA": "3426", "HI": "1385",
+    "ID": "132", "IL": "302", "IN": "2124", "IA": "2733", "KS": "3107", "KY": "1141",
+    "LA": "2792", "ME": "758", "MD": "3201", "MA": "3399", "MI": "527", "MN": "1775",
+    "MS": "1553", "MO": "386", "MT": "669", "NE": "792", "NV": "2756", "NH": "2403",
+    "NJ": "39", "NM": "1181", "NY": "428", "NC": "1282", "ND": "3517", "OH": "2235",
+    "OK": "847", "OR": "3163", "PA": "3185", "RI": "3156", "SC": "3411", "SD": "1502",
+    "TN": "1968", "TX": "1347", "UT": "255", "VT": "1765", "VA": "323", "WA": "3020",
+    "WV": "1939", "WI": "481", "WY": "1258", "PR": "1618",
+}
 
 
 def origin(source):
@@ -26,8 +41,9 @@ def search_url(source, title, location):
                          "indeed": ("/jobs", "q", "l"),
                          "glassdoor": ("/Job/jobs.htm", "sc.keyword", "locKeyword")}[source]
     params = {term: title[:160], place: location[:90]}
-    if source == "glassdoor" and location.strip().casefold() in ("tx", "texas"):
-        params = {term: title[:160], "locT": "S", "locId": "1347"}
+    code = scan._STATE_CODES.get(location.split(",")[-1].strip().casefold())
+    if source == "glassdoor" and code in GLASS_STATES:
+        params = {term: title[:160], "locT": "S", "locId": GLASS_STATES[code]}
     return origin(source) + path + "?" + urlencode(params)
 
 
@@ -253,23 +269,26 @@ def parse(source, html, live=True):
 
 
 def _page(source, url, timeout=12):
-    req=Request(url, headers={"Accept":"text/html", "User-Agent":"RoleIndex/0.4.1 (+https://github.com/realchrishack/RoleIndex)"})
+    req=Request(url, headers={"Accept":"text/html", "User-Agent":"RoleIndex/0.5.0 (+https://github.com/realchrishack/RoleIndex)"})
     try:
         with build_opener(BoardRedirect).open(req,timeout=timeout) as response:
             data=response.read(LIMIT+1)
         if len(data)>LIMIT:
-            return [], "Page too large. Add results from your browser."
+            return [], "Page too large. Check the original board."
         jobs=parse(source,data.decode("utf-8","replace"))
         return (jobs,"") if jobs else ([], "No readable cards. Check the board in your browser.")
     except HTTPError as exc:
-        return [], f"HTTP {exc.code}. Add results from your browser."
+        return [], f"HTTP {exc.code}. Check the original board."
     except (OSError, ValueError, HTTPException):
-        return [], "Unavailable. Add results from your browser."
+        return [], "Unavailable. Check the original board."
 
 
 def fetch(source, title, place):
     # Follow the public LinkedIn guest pagination pattern from speedyapply/JobSpy.
     # Keep the larger initial search page and stop on a partial or repeated page.
+    if source in ("indeed", "glassdoor") and native_available():
+        rows, error = native_cards(READER, source, title, place)
+        return [job for row in rows if (job := from_card(row))], error
     start_time = time.monotonic()
     jobs, error = _page(source, search_url(source, title, place))
     if source != "linkedin" or error or not jobs:
@@ -287,3 +306,92 @@ def fetch(source, title, place):
         if error or len(page) < 10 or len(unique) == before:
             break
     return list(unique.values()), ""
+
+
+READER = Path(__file__).resolve().with_name("RoleIndexWeb")
+INDEX_URL = "https://raw.githubusercontent.com/realchrishack/RoleIndex/public-index/listings.json"
+INDEX_LIMIT = 4_000_000
+
+
+def native_available():
+    return (sys.platform == "darwin" and READER.with_name("installed.flag").is_file()
+            and READER.is_file() and READER.with_name("reader.js").is_file())
+
+
+def from_card(card):
+    """Translate a board's date at observation time, never at cache retrieval time."""
+    data = {k: scan.clean(card.get(k)) for k in ("title", "company", "location", "url")}
+    stamp = scan.clean(card.get("date"))
+    if scan.timestamp(stamp):
+        data["posted_at"] = stamp
+    elif re.fullmatch(r"\d{4}-\d\d-\d\d", stamp):
+        data["posted_day"] = stamp
+    elif scan.timestamp(card.get("seen")):
+        match = re.fullmatch(r"(?:posted\s+)?(\d{1,3})\s*(minutes?|mins?|m|hours?|hrs?|h|days?|d)(?: ago)?", stamp, re.I)
+        if match or stamp.lower() in ("just posted", "just now", "today"):
+            n, unit = (int(match[1]), match[2][0].lower()) if match else (0, "d" if stamp.lower()=="today" else "h")
+            data.update(checked=card["seen"], hours_ago={"d":24*n,"h":n,"m":n//60}[unit], range=24 if unit=="d" else 1)
+    try:
+        return record(card["provider"], data)
+    except ValueError:
+        return None
+
+
+def public_cards(rows, now):
+    """Keep only public fields, trusted board links and recent observations."""
+    if not isinstance(rows, list):
+        return []
+    clean = {}
+    for row in rows[:6000]:
+        if not isinstance(row, dict) or row.get("closed") or row.get("active") is False:
+            continue
+        provider = row.get("provider")
+        seen = scan.timestamp(row.get("seen"))
+        if not isinstance(provider, str) or provider not in NAMES or not seen:
+            continue
+        if not -300 <= (now - seen).total_seconds() < 72*3600:
+            continue
+        url = listing(provider, row.get("url"))
+        if not url or len(url)>300:
+            continue
+        card = {key: scan.clean(row.get(key)) for key in ("company", "title", "location", "date")}
+        card.update(provider=provider, url=url, seen=seen.isoformat(timespec="seconds"))
+        if not card["company"] or not card["title"] or not from_card(card):
+            continue
+        key = scan.listing_id(card)
+        if key not in clean or card["seen"] >= clean[key]["seen"]:
+            clean[key] = card
+    return list(clean.values())
+
+
+def native_cards(helper, source, title, place):
+    """Search a public page in the app's built-in, disposable WebKit view."""
+    try:
+        request = search_url(source, title, place)
+        reply = subprocess.run([str(helper)], input=request+"\n", encoding="utf8", capture_output=True,
+                               timeout=16, check=True)
+        data = json.loads(reply.stdout)
+        if not isinstance(data, dict) or data.get("provider") != source or not isinstance(data.get("rows"), list):
+            return [], "Unexpected board response"
+        if data.get("error"):
+            return [], scan.clean(data["error"], 90)
+        now = datetime.now(timezone.utc)
+        rows = [dict(r, seen=now.isoformat()) for r in data["rows"][:500]
+                if isinstance(r, dict) and r.get("provider") == source]
+        cards = public_cards(rows, now)
+        return cards, "" if cards else "No readable listings"
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
+        return [], "Search view unavailable"
+
+
+def recent_index():
+    """No search terms leave the app in this request. Never follow redirects."""
+    request = Request(INDEX_URL, headers={"User-Agent":"RoleIndex/0.5.0"})
+    with build_opener(scan.NoRedirect).open(request, timeout=7) as response:
+        raw = response.read(INDEX_LIMIT+1)
+    if len(raw) > INDEX_LIMIT:
+        raise ValueError("Index too large")
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("rows"), list):
+        raise ValueError("Unexpected index format")
+    return public_cards(data["rows"], datetime.now(timezone.utc))

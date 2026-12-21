@@ -1,5 +1,6 @@
-import {names, queries, collect, primaryJob, exchange, boardName, jobDate, onSource, coverageRows, jobSpyRows} from './primary.js?v=0.4.1';
-import {boards, normal, cityIndex, areaFor, suggestions, scan, search, publicURL, description, DAY} from './search.js?v=0.4.1';
+import {names, queries, collect, primaryJob, exchange, boardName, jobDate, onSource, coverageRows,
+  jobSpyRows, fetchIndex, combineCards, cardId} from './primary.js?v=0.5.0';
+import {boards, normal, cityIndex, areaFor, suggestions, scan, search, publicURL, description, DAY} from './search.js?v=0.5.0';
 import {states} from './boards.js';
 
 const $ = id => document.getElementById(id);
@@ -92,8 +93,8 @@ const longDate = ms => ms ? new Date(ms).toLocaleDateString('en-US',{month:'shor
 const cards = new Map(), boardErrors = new Map(), manualCards = new Set();
 const connected = () => document.documentElement.dataset.roleindexBoards==='ready';
 let reading=false, readTimer, opened=false;
-const primaryRows = () => [...cards.values()];
-const boardTotal = () => new Set(primaryRows().map(j=>j.provider)).size;
+let indexCards=new Map(), indexStatus='Checking…', boardRows=[];
+const boardTotal = () => directory.filter(r=>r.board && r.total!==null).length;
 let directory=[], scope='', allMatches=[];
 const currentQuery=()=>queries($('title').value.trim(),$('location').value.trim());
 const countLabel = (n,one,many=one+'s')=>format(n)+' '+(n===1?one:many);
@@ -102,7 +103,7 @@ function statusText(row) {
   return countLabel(row.matches,'match','matches')+' / '+format(row.total)+' read'+(row.status?' · '+row.status:'');
 }
 function sourceText(row) {
-  return row.name+' · '+statusText(row);
+  return row.name+' · '+statusText(row)+(row.updated?' · Updated '+age(row.updated).toLowerCase():'');
 }
 function chooseSource(key) {
   scope=key;
@@ -116,11 +117,7 @@ function boardLink(key, label) {
   link.className='boardSearch';
   link.dataset.board=key;
   link.setAttribute('aria-label','Search '+names[key]+' in a new tab');
-  link.onclick=()=>{
-    link.href=currentQuery()[key];
-    apply();
-    if (!connected()) openBoards(key);
-  };
+  link.onclick=()=>{ link.href=currentQuery()[key]; };
   return link;
 }
 function updateBoardLinks() {
@@ -131,29 +128,30 @@ const tiles=new Map();
 for (const [key,name] of Object.entries(names)) {
   const tile=el('div','boardTile');
   const action=button('tileCount','',()=>chooseSource(key));
-  tile.append(boardLink(key,name),action);
+  const stamp=el('small','updated');
+  tile.append(boardLink(key,name),action,stamp);
   $('boardTiles').append(tile);
-  tiles.set(key,action);
+  tiles.set(key,{action,stamp});
 }
 function showSources() {
-  $('boardChoice').hidden=connected()===false;
-  $('boardHint').hidden=connected();
+  $('boardChoice').hidden=!connected() || !$('includeBoards').checked;
   $('includeBoards').disabled=reading;
-  $('manageBoards').firstChild.textContent=connected()?'Manage tabs ':'Add results ';
   const main=directory.filter(row=>row.board);
   for (const row of main) {
-    const action=tiles.get(row.key);
-    action.textContent=row.total===null ? (connected() && !reading && !row.status.includes('Check')?'Ready':row.status)
-      : countLabel(row.matches,'match','matches');
-    action.disabled=reading;
-    action.title=row.total===null?'Add results from '+row.name:statusText(row);
+    const {action,stamp}=tiles.get(row.key);
+    action.textContent=row.total===null ? row.status : countLabel(row.matches,'match','matches');
+    action.disabled=row.total===null;
+    action.title=sourceText(row);
     action.setAttribute('aria-label',row.name+' · '+action.textContent);
     action.classList.toggle('reported',row.total!==null);
-    action.onclick=()=>row.total!==null?chooseSource(row.key):openBoards(row.key);
+    stamp.textContent=row.updated?'Updated '+age(row.updated).toLowerCase():row.total!==null?'Added here':'';
+    stamp.title=row.updated?new Date(row.updated).toLocaleString():'';
+    stamp.hidden=!stamp.textContent;
   }
-  const missing=filters.days && primaryRows().some(j=>j.date===null);
+  const missing=filters.days && boardRows.some(j=>j.date===null);
   $('boardSummary').textContent=reading ? 'Reading the three search tabs…' :
-    [cards.size?format(cards.size)+' board listings read before filters.':'',
+    [indexStatus==='Unavailable'?'Recent board listings are unavailable. Refresh to try again.':'',
+     cards.size?format(cards.size)+' listings added in this tab.':'',
      missing?'Some listings have no date.':'',
      boardErrors.size?'Check the flagged tabs and read them again.':''].filter(Boolean).join(' ');
   $('showUndated').hidden=!missing;
@@ -181,15 +179,16 @@ function drawCoverage(){
   for(const row of items) {
     const line=el('div','sourceLine');
     const label=el('span','',row.name);
-    if(row.board) label.append(el('small','boardType','Job board'));
+    if(row.board) label.append(el('small','boardType',row.updated?'Updated '+age(row.updated).toLowerCase():'Job board'));
     const count=el('strong','',statusText(row));
     line.append(label,count);
-    if (row.total!==null || row.board) {
-      const b=button('sourceLink','',()=>row.total===null ? openBoards(row.key) : chooseSource(row.key));
+    if (row.total!==null) {
+      const b=button('sourceLink','',()=>chooseSource(row.key));
       b.append(...line.childNodes,icon('right'));
-      b.setAttribute('aria-label',sourceText(row)+(row.total===null?' · Add results':' · Show matches'));
-      if (row.board && row.total===null) count.append(el('small','','Add results'));
+      b.setAttribute('aria-label',sourceText(row)+' · Show matches');
       line.append(b);
+    } else if (row.board) {
+      line.replaceChildren(boardLink(row.key,row.name),count);
     }
     lines.append(line);
   }
@@ -215,7 +214,7 @@ function openCoverage(boardsOnly=false) {
   const list=el('div');list.id='sourceList';
   const retry=button('secondary','Retry unavailable employers',()=>{$('modal').close();load(true);});retry.id='retrySources';
   modal('Board coverage',kinds,entry,
-    el('p','small','Select a source to see its matches or add results. Read counts are before filters. Jobs on several boards count once in the total.'),
+    el('p','small','Select a count to see matches. The three job boards show a rotating sample of US listings. Jobs on several boards count once.'),
     retry,list);
   drawCoverage();
   $('modal').scrollTop=0;
@@ -230,11 +229,6 @@ addEventListener('hashchange',routeCoverage);
 $('clearScope').onclick=()=>chooseSource('');
 $('filters').addEventListener('input',updateBoardLinks);
 
-function cardId(job){
-  if (job.provider!=='glassdoor') return job.url;
-  const p=new URL(job.url).searchParams;
-  return 'glassdoor:'+(p.get('jl')||p.get('jobListingId'));
-}
 function mergeCards(rows,live,manual=false) {
   let valid=0;
   for(const raw of rows.slice(0,3000)){
@@ -273,31 +267,37 @@ function addHTML(html,live,filename="") {
   render();
 }
 function exportCards() {
-  const blob=new Blob([JSON.stringify(primaryRows().map(exchange))],{type:'application/json'});
+  const blob=new Blob([JSON.stringify([...cards.values()].map(exchange))],{type:'application/json'});
   const a=el('a');
   a.href=URL.createObjectURL(blob);
   a.download='RoleIndex-boards.json';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
-function openBoards(focusKey) {
+function openBoards() {
   apply();
   const url=queries(filters.title,filters.location), links=el('div','boardLinks');
   for(const [key,name] of Object.entries(names)) {
     const a=external(url[key],name);
-    a.className=key===focusKey?'solid':'secondary';
+    a.className='secondary';
     links.append(a);
   }
-  const intro=el('p','',focusKey?'Copy the '+names[focusKey]+' results with links → Paste below.':'Open a board → Copy results with links → Paste below.');
+  const intro=el('p','','Recent US listings load automatically. To add more, open a board → Copy results with links → Paste below.');
   const status=el('div');status.id='cardStatus';
   const options=el('div','boardLinks');
   const run=button('solid','Search all three',()=>apply());run.id='boardRun';
   const retry=button('secondary','Read tabs again',()=>{});retry.id='boardRetry';
   if (connected()) {
-    options.append(run,retry);
-    intro.textContent='Search all three opens tabs with your title and location. Confirm the location, sign in or load more jobs there, then choose Read tabs again.';
+    const toggle=el('label','check','Open all three boards in new tabs when I search');
+    const optIn=el('input');
+    optIn.type='checkbox';
+    optIn.checked=$('includeBoards').checked;
+    optIn.onchange=()=>{$('includeBoards').checked=optIn.checked;showSources();};
+    toggle.prepend(optIn);
+    options.append(run,retry,toggle);
+    intro.textContent='Recent US listings load automatically. For more jobs, open three tabs with your search. Sign in or scroll there if needed → Read tabs again.';
   } else {
-    const zip=external('https://github.com/realchrishack/RoleIndex/releases/download/v0.4.1/RoleIndex-Boards-0.4.1.zip','Get the connector');
+    const zip=external('https://github.com/realchrishack/RoleIndex/releases/download/v0.5.0/RoleIndex-Boards-0.5.0.zip','Get the connector');
     const guide=external('https://github.com/realchrishack/RoleIndex/blob/main/docs/Guide.md#connect-job-boards','Setup guide');
     guide.className='link';
     options.append(zip,guide);
@@ -324,21 +324,21 @@ function openBoards(focusKey) {
   };
   const actions=el('div','boardLinks');
   const download=button('secondary','Export for desktop',exportCards);download.id='sendDesktop';
-  const clear=button('link','Clear cards',()=>{cards.clear();manualCards.clear();boardErrors.clear();scope='';feedback.textContent='';render();});clear.id='clearCards';
+  const clear=button('link','Clear added jobs',()=>{cards.clear();manualCards.clear();boardErrors.clear();scope='';feedback.textContent='';render();});clear.id='clearCards';
   actions.append(button('secondary','Open files',()=>file.click()),download,clear);
   const confirm=button('solid','Show results',()=>{$('modal').close();render();});
   const tip=el('p','small','Or open a saved HTML page or JobSpy CSV or JSON. Check the location on each board. Only matching jobs enter your total.');
-  const info=el('p','small','Listings stay in this tab until you clear them or reload. Your search terms go to boards you open. Some may ask you to sign in.');
+  const info=el('p','small','Export and clear apply only to jobs added in this tab. These additions disappear on reload. Boards you open receive your search terms.');
   const setup=el('div','connectorSetup');
-  setup.append(el('h3','','Search all three with one click'),
-    el('p','small','Install RoleIndex Boards once in Chrome or Brave on desktop.'),options);
+  setup.append(el('h3','','Optional browser connector'),
+    el('p','small','To read results from your own search tabs, use RoleIndex Boards in Chrome or Brave on desktop.'),options);
   const manual=[links,paste,file,feedback,actions,tip,confirm];
   modal('Indeed, Glassdoor & LinkedIn',intro,...(connected()?[options,status,...manual]:[...manual,status,setup]),info);
   $('modal').scrollTop=0;
   showSources();
-  if(focusKey && !connected()) paste.focus({preventScroll:true});
 }
 $('manageBoards').onclick=()=>openBoards();
+$('includeBoards').onchange=showSources;
 // Handle explicit paste gestures on the search page. Never read the system
 // clipboard in the background or interfere with text fields.
 document.addEventListener('paste',e=>{
@@ -537,8 +537,10 @@ function setNotice(message) {
 function render({preserve = false} = {}) {
   const old = selection;
   if (!savedView) {
-    allMatches=search(records.concat(primaryRows()),filters,searchArea);
-    directory=coverageRows(boards,sources,cards.values(),allMatches,boardErrors,reading);
+    const {rows,updated}=combineCards(indexCards,cards);
+    boardRows=rows;
+    allMatches=search(records.concat(rows),filters,searchArea);
+    directory=coverageRows(boards,sources,rows,allMatches,boardErrors,reading,{updated,status:indexStatus});
   }
   const selectedSource=directory.find(r=>r.key===scope);
   $('sourceScope').hidden=savedView || !selectedSource;
@@ -549,14 +551,14 @@ function render({preserve = false} = {}) {
   selection = (preserve || savedView) && visible.some(j=>j.url===old?.url) ? visible.find(j=>j.url===old.url) : visible[0] || null;
   const progress = !savedView && (scanning || reading);
   const failed = [...sources.values()].filter(s=>s.error).length;
-  const outage = !progress && !savedView && failed === boards.length && !cards.size;
+  const outage = !progress && !savedView && failed === boards.length && !boardRows.length;
   $('heading').textContent = savedView ? 'Saved jobs' : progress && !visible.length ? 'Finding jobs…' :
     outage ? 'Job openings' : format(visible.length)+' '+(visible.length === 1 ? 'job' : 'jobs')+' found';
   $('report').disabled = !visible.length || progress;
   $('more').hidden = limit >= visible.length;
   $('refresh').disabled = scanning;
   $('refresh').hidden = savedView;
-  $('coverage').classList.toggle('warn',!!failed);
+  $('coverage').classList.toggle('warn',!!failed || indexStatus==='Unavailable');
   const reporting=sources.size-failed+boardTotal();
   $('boardCount').textContent=format(reporting)+' of '+directory.length+' sources reporting';
   setNotice(savedView ? 'Saved on this browser. Open the original posting to confirm it’s still available.'
@@ -568,7 +570,7 @@ function render({preserve = false} = {}) {
     if (savedView) empty.append(el('strong','','No saved jobs yet'),'Use the bookmark beside a job to save it here.',button('secondary','Find jobs',()=>view(false)));
     else if (progress) empty.append(el('strong','','Checking job boards…'),'Results appear here as boards respond.');
     else if (outage) empty.append(el('strong','','Search unavailable'),button('secondary','Try again',()=>load()));
-    else if (cards.size && filters.days && primaryRows().some(row=>row.date===null))
+    else if (filters.days && boardRows.some(row=>row.date===null))
       empty.append(el('strong','','No matches with these filters'),'Some cards have no posting date.',button('secondary','Include undated jobs',()=>{$('days').value='0';apply();}));
     else empty.append(el('strong','','No matching jobs'), 'Try a broader title or a longer time window.',button('secondary','Clear filters',reset));
     content.append(empty);
@@ -586,9 +588,24 @@ async function load(onlyFailed=false) {
   const selected = onlyFailed ? boards.filter(b => sources.get(b.company)?.error) : boards;
   if (!onlyFailed) {sources.clear();records=[];limit=30;}
   else selected.forEach(b=>sources.delete(b.company));
+  const refreshIndex=!onlyFailed || indexStatus==='Unavailable';
+  if (refreshIndex) {indexCards.clear(); indexStatus='Checking…';}
   scanning = true;
   render();
-  await scan(selected,controller.signal,result=>{
+  async function loadBoards() {
+    if (!refreshIndex) return;
+    try {
+      const data=await fetchIndex(controller.signal);
+      if (controller.signal.aborted) return;
+      indexCards=data;
+      indexStatus='';
+    } catch {
+      if (controller.signal.aborted) return;
+      indexStatus='Unavailable';
+    }
+    render({preserve:true});
+  }
+  const employerLoad=scan(selected,controller.signal,result=>{
     sources.set(result.board.company,result);
     records.push(...result.rows);
     if (!renderTimer) renderTimer=setTimeout(()=>{
@@ -596,6 +613,7 @@ async function load(onlyFailed=false) {
       if (!controller.signal.aborted) render({preserve:true});
     },350);
   });
+  await Promise.all([loadBoards(),employerLoad]);
   if (controller.signal.aborted) return;
   clearTimeout(renderTimer);
   renderTimer=null;
@@ -710,7 +728,7 @@ $('employers').onclick=()=>{
   const done=button('solid','Apply',()=>{filters.skip=[...skipped];$('modal').close();apply();});
   const draw=()=>{
     checklist.replaceChildren();
-    const names=[...new Set([...boards,...primaryRows()].map(b=>b.company))].sort().filter(c=>normal(c).includes(normal(field.value)));
+    const names=[...new Set([...boards,...boardRows].map(b=>b.company))].sort().filter(c=>normal(c).includes(normal(field.value)));
     if(!names.length) checklist.append(el('p','','No companies found.'));
     for(const name of names){
       const row=el('label','check',name), box=el('input');
@@ -731,7 +749,8 @@ $('about').onclick=()=>{
     el('h3','','1. Choose a role and place'),
     el('p','','Enter a title or separate several titles with commas. Choose a US city for a radius or a state for statewide results. Leave both fields blank to browse all roles.'),
     el('h3','','2. Compare openings'),
-    el('p','','Your browser requests public listings from 49 employers on Ashby and Greenhouse. Use Add results for Indeed, Glassdoor and LinkedIn, or connect the browser extension. Open the source count to filter jobs by board. Those searches send your title and location to the sites. Filters run locally. Similar listings are grouped. Choose Any date to include jobs missing dates. Work setup filters require a listed or identifiable setup.'),
+    el('p','','RoleIndex checks 49 employer feeds and loads a sample of Indeed, Glassdoor and LinkedIn jobs automatically. The sample rotates across US locations and includes listings seen in the past 72 hours. Your search filters these listings on your device.'),
+    el('p','','Select a count to see matches. Similar listings count once. Choose Any date to include undated jobs. For a live search, select a board name. Only boards you open receive your search terms.'),
     el('h3','','3. Save or apply'),
     el('p','','Bookmark jobs in this browser or download a report. Open the employer’s site to apply. RoleIndex never sends an application.'),
     el('p','small','Refresh to fetch the latest boards. During a visit, searches reuse results for up to five minutes. Opening a job can request its description. Employers and hosting services can see normal web requests.'),
@@ -754,7 +773,9 @@ $('report').onclick=()=>{
   doc.body.append(header);
   if(!savedView){
     const stats=el('details'), failed=[...sources.values()].filter(s=>s.error);
-    stats.append(el('summary','',(boards.length-failed.length)+' of '+boards.length+' employers responded · '+boardTotal()+' added boards · '+format(records.length+cards.size)+' listings before filters'));
+    stats.append(el('summary','',(boards.length-failed.length)+' of '+boards.length+' employers responded · '+boardTotal()+' of 3 boards reporting · '+format(records.length+boardRows.length)+' listings before filters'));
+    stats.append(el('p','','The three job boards include a rotating sample of US listings seen within 72 hours. Updates are relative to the time of this report.'));
+    if (cards.size) stats.append(el('p','',format(cards.size)+' listings added in this tab before deduplication.'));
     const ul=el('ul');
     for(const row of directory) ul.append(el('li','',sourceText(row)));
     if(scope) stats.append(el('p','','Counts show all sources before the source selection.'));

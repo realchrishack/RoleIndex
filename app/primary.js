@@ -1,4 +1,4 @@
-import '../connect/reader.js?v=0.4.1';
+import '../connect/reader.js?v=0.5.0';
 export const {names, queries, collect} = globalThis.RoleIndexReader;
 const {listing}=globalThis.RoleIndexReader;
 export const boardName = job => names[job.provider] || (job.provider==='ashby'?'Ashby':'Greenhouse');
@@ -48,13 +48,82 @@ export function jobDate(job,longDate) {
   return job.approximate ? 'Around '+longDate(job.date) : longDate(job.date);
 }
 
+// Glassdoor can publish the same job under a title-based link and a partner link.
+export function cardId(job) {
+  if (job.provider!=='glassdoor') return job.url;
+  const p=new URL(job.url).searchParams;
+  return 'glassdoor:'+(p.get('jl')||p.get('jobListingId'));
+}
+
+const indexURL='https://raw.githubusercontent.com/realchrishack/RoleIndex/public-index/listings.json';
+const maxBytes=4_000_000;
+const recent=(seen,now)=>seen>=now-72*HOUR && seen<=now+5*60000;
+
+export function parseIndex(payload,now=Date.now()) {
+  if (payload?.version!==1 || !Array.isArray(payload.rows) || payload.rows.length>6000)
+    throw new Error('Unexpected board index');
+  const index=new Map();
+  for (const raw of payload.rows) {
+    if (typeof raw?.seen!=='string' ||
+        !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|\+00:00)$/.test(raw.seen)) continue;
+    const seen=Date.parse(raw.seen);
+    if (!recent(seen,now) || new Date(seen).toISOString().slice(0,19)!==raw.seen.slice(0,19)) continue;
+    // Anchor relative board dates to collection time, even when reloading later.
+    const job=primaryJob(raw,seen,true);
+    if (!job) continue;
+    const key=cardId(job);
+    if (!index.has(key) || seen>index.get(key).seen) index.set(key,{job,seen});
+  }
+  return index;
+}
+
+// Every visitor fetches exactly the same file. No search inputs leave this page.
+export async function fetchIndex(parent) {
+  const control=new AbortController(), stop=()=>control.abort();
+  if (parent.aborted) stop();
+  parent.addEventListener('abort',stop,{once:true});
+  const timer=setTimeout(stop,10000);
+  try {
+    const response=await fetch(indexURL,{signal:control.signal,credentials:'omit',
+      referrerPolicy:'no-referrer',redirect:'error',cache:'no-store'});
+    if (!response.ok || Number(response.headers.get('content-length'))>maxBytes)
+      throw new Error('Board index unavailable');
+    // A compressed or chunked response may omit the decoded length.
+    const reader=response.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});
+    let size=0, text='';
+    while (true) {
+      const {done,value}=await reader.read();
+      if (done) break;
+      size+=value.byteLength;
+      if (size>maxBytes) throw new Error('Board index too large');
+      text+=decoder.decode(value,{stream:true});
+    }
+    return parseIndex(JSON.parse(text+decoder.decode()));
+  } finally {
+    clearTimeout(timer);
+    parent.removeEventListener('abort',stop);
+    stop();
+  }
+}
+
+// Keep personal additions in their own map. Clearing them reveals the public copy.
+export function combineCards(index,additions,now=Date.now()) {
+  const merged=new Map(additions), updated=new Map();
+  for (const [key,{job,seen}] of index) {
+    if (!recent(seen,now)) continue;
+    if (!merged.has(key)) merged.set(key,job);
+    updated.set(job.provider,Math.max(updated.get(job.provider)||0,seen));
+  }
+  return {rows:[...merged.values()],updated};
+}
+
 const sourceOf = job => Object.hasOwn(names,job.provider) ? job.provider : 'employer:'+job.company;
 const sourcesOf = job => new Set([sourceOf(job), ...(job.also || []).map(sourceOf)]);
 export const onSource = (job, key) => sourcesOf(job).has(key);
 
 // One directory for the search screen, coverage dialog and downloaded report.
 // A job can match several sources but only contributes once per source.
-export function coverageRows(boards, responses, cards, matches, errors, reading=false) {
+export function coverageRows(boards, responses, cards, matches, errors, reading=false, snapshot) {
   const counts=new Map(), totals=new Map();
   for (const job of cards) totals.set(job.provider,(totals.get(job.provider)||0)+1);
   for (const job of matches) {
@@ -67,8 +136,10 @@ export function coverageRows(boards, responses, cards, matches, errors, reading=
       status:result?.error || (result?'':'Checking…')};
   });
   for (const [key,name] of Object.entries(names)) {
-    rows.push({key,name,board:true,total:totals.get(key) ?? null,
-      status:reading?'Reading…':errors.has(key)?'Check tab':totals.has(key)?'':'Not searched'});
+    const updated=snapshot?.updated.get(key);
+    const status=reading?'Reading…':errors.has(key)?'Check tab':updated?'':totals.has(key)?(snapshot?'Added here':''):
+      snapshot ? snapshot.status || 'No recent data' : 'Not searched';
+    rows.push({key,name,board:true,total:totals.get(key) ?? null,status,updated});
   }
   return rows.map(row=>({...row,matches:counts.get(row.key)||0}))
     .sort((a,b)=>a.name.localeCompare(b.name,'en'));
