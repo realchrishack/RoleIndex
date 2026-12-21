@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {readLinkedIn,fetchLinkedIn} from '../app/linkedin.js';
 import {search,areaFor} from '../app/search.js';
 
@@ -8,7 +9,7 @@ const filters={title:'C++ Engineer',location:'TX',days:0,mode:'Hybrid',radius:nu
 
 test('one uncached POST per search with exactly five fields and no local state',async t=>{
   const mock=t.mock.method(globalThis,'fetch',async (url,opts)=>{
-    assert.ok(url.endsWith('/api/linkedin'));
+    assert.equal(url,'https://roleindex-linkedin.onrender.com/api/linkedin');
     assert.equal(opts.method,'POST');
     assert.equal(opts.credentials,'omit');
     assert.equal(opts.redirect,'error');
@@ -59,4 +60,11 @@ test('superseding a query aborts its upstream request',async t=>{
   control.abort();
   await assert.rejects(first,{name:'AbortError'});
   await assert.rejects(fetchLinkedIn(filters,control.signal),{name:'AbortError'});
+});
+
+test('the web page permits only the fixed LinkedIn service endpoint on Render',()=>{
+  const page=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const sources=page.match(/connect-src ([^;]+)/)[1].split(' ');
+  assert.deepEqual(sources.filter(s=>s.includes('onrender.com')),['https://roleindex-linkedin.onrender.com/api/linkedin']);
+  assert.ok(!sources.some(s=>s.includes('*')));
 });
