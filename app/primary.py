@@ -1,4 +1,7 @@
-"""Read first-page job cards and local RoleIndex board exports, without cookies."""
+"""Read public job cards and local board exports, without cookies."""
+import csv
+import io
+import time
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from http.client import HTTPException
@@ -95,13 +98,27 @@ def load_file(path):
         raise ValueError("Choose a results file smaller than 12 MB.")
     if path.suffix.lower() in (".htm", ".html"):
         return [job for source in NAMES for job in parse(source, data.decode("utf-8", "replace"), live=False)]
-    items = json.loads(data.decode("utf-8-sig"))
+    text = data.decode("utf-8-sig")
+    if path.suffix.lower() == ".csv":
+        try:
+            items = list(csv.DictReader(io.StringIO(text, newline=""), strict=True))
+        except csv.Error as exc:
+            raise ValueError("Could not read this CSV.") from exc
+    else:
+        items = json.loads(text)
     if not isinstance(items, list) or len(items)>3000:
         raise ValueError("Choose a RoleIndex board export with up to 3,000 jobs.")
     by_name = {v:k for k, v in NAMES.items()}
     jobs = {}
     for item in items:
         if isinstance(item, dict):
+            if isinstance(item.get("site"), str) and item["site"].lower() in NAMES:
+                # JobSpy's exported records. Discard descriptions, redirects and extra fields.
+                item = {"source": NAMES[item["site"].lower()], "url": item.get("job_url"),
+                        "title": item.get("title"), "company": item.get("company"),
+                        "location": item.get("location"), "posted_day": item.get("date_posted"),
+                        "workplace": "Remote" if str(item.get("is_remote")).lower() == "true" else "",
+                        "closed": item.get("closed"), "active": item.get("active")}
             key = by_name.get(scan.clean(item.get("source")))
             if key and (job := record(key, item)):
                 jobs[job["url"]] = job
@@ -148,19 +165,26 @@ class Cards(HTMLParser):
         tokens = (attr.get("class","")+" "+attr.get("data-test","")+" "+attr.get("data-testid","")).split()
         hidden = (self.stack and self.stack[-1][2]) or tag in {"script","style","template","noscript","svg"} or "hidden" in attr or attr.get("aria-hidden")=="true"
         owned, field = False, ""
+        component = self.source == "linkedin" and re.fullmatch(r"job-card-component-ref-(\d{6,18})", attr.get("componentkey", ""))
         if not hidden and self.item is None and (any(t in CARDS[self.source] for t in tokens)
              or self.source=="glassdoor" and attr.get("data-jobid")
-             or self.source=="linkedin" and attr.get("data-occludable-job-id")):
-            self.item = {}
+             or component or self.source=="linkedin" and attr.get("data-occludable-job-id")):
+            self.item = {"paragraphs": 0, "url": listing("linkedin", "", component[1])} if component else {}
             owned = True
         if not hidden and self.item is not None:
             item = self.item
             fallback = attr.get({"indeed":"data-jk","glassdoor":"data-jobid","linkedin":"data-job-id"}[self.source]) or attr.get("data-occludable-job-id","")
+            if self.source == "linkedin" and not fallback:
+                urn = re.fullmatch(r"urn:li:jobPosting:(\d{6,18})", attr.get("data-entity-urn", ""))
+                fallback = urn[1] if urn else ""
             if tag=="a" or fallback:
                 link = listing(self.source, attr.get("href",""), fallback)
                 if link:
                     item["url"] = link
-            if tag=="time":
+            if tag=="p" and "paragraphs" in item and item["paragraphs"] < 3:
+                field = ("title", "company", "location")[item["paragraphs"]]
+                item["paragraphs"] += 1
+            elif tag=="time":
                 item["stamp"] = attr.get("datetime","")
                 field="age"
             else:
@@ -197,6 +221,10 @@ class Cards(HTMLParser):
     def finish(self, item):
         if len(self.jobs)>=500:
             return
+        if "paragraphs" in item:
+            if item["paragraphs"] != 3 or not item.get("location"):
+                return
+            item["title"] = re.sub(r"^Selected,\s*|\s*\(Verified job\)$", "", scan.clean(item.get("title")), flags=re.I)
         stamp=item.get("stamp","")
         if re.fullmatch(r"\d{4}-\d\d-\d\d",stamp):
             item["posted_day"]=stamp
@@ -224,10 +252,10 @@ def parse(source, html, live=True):
     return list(reader.jobs.values())
 
 
-def fetch(source, title, place):
-    req=Request(search_url(source,title,place), headers={"Accept":"text/html", "User-Agent":"RoleIndex/0.4 (+https://github.com/realchrishack/RoleIndex)"})
+def _page(source, url, timeout=12):
+    req=Request(url, headers={"Accept":"text/html", "User-Agent":"RoleIndex/0.4.1 (+https://github.com/realchrishack/RoleIndex)"})
     try:
-        with build_opener(BoardRedirect).open(req,timeout=12) as response:
+        with build_opener(BoardRedirect).open(req,timeout=timeout) as response:
             data=response.read(LIMIT+1)
         if len(data)>LIMIT:
             return [], "Page too large. Add results from your browser."
@@ -237,3 +265,25 @@ def fetch(source, title, place):
         return [], f"HTTP {exc.code}. Add results from your browser."
     except (OSError, ValueError, HTTPException):
         return [], "Unavailable. Add results from your browser."
+
+
+def fetch(source, title, place):
+    # Follow the public LinkedIn guest pagination pattern from speedyapply/JobSpy.
+    # Keep the larger initial search page and stop on a partial or repeated page.
+    start_time = time.monotonic()
+    jobs, error = _page(source, search_url(source, title, place))
+    if source != "linkedin" or error or not jobs:
+        return jobs, error
+    unique = {job["url"]: job for job in jobs}
+    for start in range(len(jobs), len(jobs) + 20, 10):
+        if time.monotonic() - start_time > 10:
+            break
+        time.sleep(3)
+        query = urlencode({"keywords": title[:160], "location": place[:90], "start": start})
+        url = origin("linkedin") + "/jobs-guest/jobs/api/seeMoreJobPostings/search?" + query
+        page, error = _page(source, url, timeout=4)
+        before = len(unique)
+        unique.update((job["url"], job) for job in page)
+        if error or len(page) < 10 or len(unique) == before:
+            break
+    return list(unique.values()), ""

@@ -689,7 +689,7 @@ def _archive(data):
 
 def _download():
     deadline = time.monotonic() + 15
-    request = Request(CENSUS_URL, headers={"User-Agent": "RoleIndex/0.4.0"})
+    request = Request(CENSUS_URL, headers={"User-Agent": "RoleIndex/0.4.1"})
     data = bytearray()
     with build_opener(NoRedirect).open(request, timeout=6) as response:
         if response.status != 200 or response.geturl() != CENSUS_URL:
@@ -942,6 +942,8 @@ def city_index(download=False):
 
 def listed_states(part, index):
     """Identify state names and postal codes, ignoring city names and connectors."""
+    if re.fullmatch(r"dallas (?:fort|ft) worth metroplex(?: (?:on site|onsite|remote|hybrid))?", geo_norm(part)):
+        return {"TX"}
     # Normalize punctuated DC before considering a city called Washington.
     part = re.sub(r"\bd\.\s*c\.?(?!\w)", "DC", part, flags=re.I)
     part = part.replace("’", "").replace("'", "")
@@ -1992,7 +1994,7 @@ def report(groups, counts, coverage, now, args, audit=None):
                      " · ".join(places) + "</p></details>")
     parts.append('<h2 id="coverage">Source coverage</h2>')
     if getattr(args, "primary_boards", False):
-        parts.append("<p>Indeed, Glassdoor and LinkedIn include readable cards from the first results page or added files. "
+        parts.append("<p>Indeed, Glassdoor and LinkedIn include readable cards from public results pages or added files. "
                      "Other pages and jobs behind sign-in may be missing. Similar roles share one result.</p>")
     cols = ["Board", "Links", "In window" if hours else "Dated", "Older", "Undated", "Conflicting", "Closed flags"]
     def coverage_row(board, rows):
@@ -2000,8 +2002,17 @@ def report(groups, counts, coverage, now, args, audit=None):
         undated = len(rows) - states["in window"] - states["older"] - states["conflicting"]
         return [esc(board)] + [str(n) for n in (len(rows), states["in window"], states["older"],
                 undated, states["conflicting"], sum(bool(r.get("closed")) for r in rows))]
-    ordered = sorted(by_board.items(), key=lambda pair: (-len(pair[1]), pair[0].casefold()))
-    breakdown = [coverage_row(board, rows) for board, rows in ordered]
+    # Include requested boards even when no page could be read. Show a failed
+    # request separately from a successfully read, empty board.
+    requested = {name.split(" (")[0]: error for name, _, error in feeds
+                 if name.split(" (")[0] in {"Indeed", "Glassdoor", "LinkedIn"}}
+    names = sorted(by_board.keys() | requested.keys(), key=str.casefold)
+    breakdown = [
+        [esc(board), "Unavailable"] + ["–"] * (len(cols) - 2)
+        if requested.get(board) and board not in by_board
+        else coverage_row(board, by_board.get(board, []))
+        for board in names
+    ]
     breakdown.append(coverage_row("Total", records))
     parts.append(table(cols, breakdown, "coverage", "Link counts by board"))
     parts.append("<p>Closed flags overlap date categories. Undated includes dates that could not be confirmed inside the window. Edit times do not count as posting dates.</p>")
@@ -2023,7 +2034,7 @@ def report(groups, counts, coverage, now, args, audit=None):
                          " · ".join(esc(name + " (" + error + ")") for name, error in failed) + '</p>')
         parts.append('<details><summary>Individual source results</summary>' +
                      table(["Source", "Records", "Status"], ([esc(name), "Unavailable" if error else str(n), esc(error or "Read")]
-                           for name, n, error in coverage), "index", "Source responses") + '</details>')
+                           for name, n, error in sorted(coverage, key=lambda row: row[0].casefold())), "index", "Source responses") + '</details>')
     if args.history:
         direct = sum(r.get("hold_reason", "").startswith("Link or") for r in records)
         near = sum(r.get("hold_reason", "").startswith("Similar") for r in records)
@@ -2054,6 +2065,7 @@ def report(groups, counts, coverage, now, args, audit=None):
             info = row["kind"] + " · " + info
         return [f'{numbers[group_key(row)]:03d}', job_cell(row, index=True), location_cell(row), esc(info),
                 esc(" · ".join(x for x in flags if x)), href(row["url"], "View")]
+    ordered = sorted(by_board.items(), key=lambda pair: pair[0].casefold())
     if not ordered:
         parts.append("<p>The responding boards returned no usable links.</p>")
     for board, rows in ordered:

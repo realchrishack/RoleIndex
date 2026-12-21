@@ -7,26 +7,29 @@
 [Open RoleIndex](https://realchrishack.github.io/RoleIndex/) → Enter a title → Choose a city or state → **Search jobs**. No installation or account needed.
 
 - Pick a US city from the suggestions to set a radius. Choose **Any date** to include undated jobs.
-- Select the board count to see which employers responded. Retry any unavailable boards.
+- Select the source count → **All 52** or **Job boards 3** → Pick a source to see its matches.
 - Select a job → **View job** to check the original. Use the bookmark to keep it in **Saved jobs** on this browser.
 - **Download report** saves a web page you can open later. Clearing site data removes bookmarks.
 
 ## Connect job boards
 
-**In your browser** → Enter a title and location → **Add Indeed, Glassdoor & LinkedIn**. Pick either option.
+[Indeed, Glassdoor and LinkedIn](https://realchrishack.github.io/RoleIndex/#boards) appear on the search screen and alphabetically under **All 52**. The 49 employer feeds load automatically.
 
-- **Without installation** → Open a board → Check its location → Copy the results with links → Paste into RoleIndex. If the links or formatting are missing, save the results as HTML and choose **Open HTML**.
-- **Chrome or Brave on desktop** → [Download RoleIndex Boards](https://github.com/realchrishack/RoleIndex/releases/download/v0.4.0/RoleIndex-Boards-0.4.0.zip) → Unzip → **Manage extensions** → **Developer mode** → **Load unpacked** → Choose the folder containing `manifest.json`. Reload RoleIndex → **Add Indeed, Glassdoor & LinkedIn** → **Search all three**.
+**No installation** → Enter a title and location → Open a board → Copy results with links → Paste into RoleIndex → **Show results**.
 
-Check the location on each tab, especially Glassdoor. If needed, sign in or load another page → **Read tabs again**. Use **Any date** for jobs without dates.
+**One-click search on desktop** → [Get RoleIndex Boards](https://github.com/realchrishack/RoleIndex/releases/download/v0.4.1/RoleIndex-Boards-0.4.1.zip) → Unzip → Open Chrome or Brave → **Manage extensions** → **Developer mode** → **Load unpacked** → Choose the folder with `manifest.json`.
 
-**Desktop app** → **Find jobs** checks the first page from each selected board. If a board blocks the request, choose **Add results** → Select saved HTML or a file from **Export for desktop** in the web app → **Find jobs**.
+Reload RoleIndex → **Search jobs** opens three search tabs while the box is checked. Confirm the location on each site. If needed, sign in or load more jobs → **Manage tabs** → **Read tabs again**.
 
-Board searches send your title and location to each site. Clear the desktop checkbox to keep those filters local. Only use extensions you trust. [How results are counted](Reference.md#job-board-results)
+**Already have results?** Choose **Add results** → **Open files** for a saved HTML page or JobSpy CSV or JSON. Choose **Any date** for undated jobs.
+
+**Mac app** → **Find jobs** requests each selected board directly. For blocked boards, choose **Add results** → Select saved HTML, a JobSpy file or a RoleIndex desktop export → **Find jobs**.
+
+Searches send the title and location to the boards you open. A board may require sign-in. [How counts work](Reference.md#job-board-results)
 
 ## Install on an Apple silicon Mac
 
-[Download the Mac app](https://github.com/realchrishack/RoleIndex/releases/download/v0.4.0/RoleIndex-Mac-0.4.0.zip) → Unzip → Drag **RoleIndex** to **Applications** → Open it.
+[Download the Mac app](https://github.com/realchrishack/RoleIndex/releases/download/v0.4.1/RoleIndex-Mac-0.4.1.zip) → Unzip → Drag **RoleIndex** to **Applications** → Open it.
 
 Python is included. This build has no Apple Developer ID signature or notarization. If macOS blocks it, [open RoleIndex in your browser](https://realchrishack.github.io/RoleIndex/) and keep your security settings in place.
 

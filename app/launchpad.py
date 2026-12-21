@@ -401,7 +401,7 @@ class Launchpad:
         check = ttk.Checkbutton(right, text="Indeed, Glassdoor & LinkedIn", variable=self.include_boards,
                                 style="Board.TCheckbutton")
         check.pack(anchor="w", pady=(12, 3))
-        label(right, "Send title and location for a first page of jobs. If blocked, add results from your browser.",
+        label(right, "Send title and location to each board. If blocked, add results from your browser.",
               12, MUTED, wrap=245).pack(fill="x", pady=(0, 6))
         controls = tk.Frame(right, bg=WHITE)
         controls.pack(fill="x")
@@ -416,8 +416,8 @@ class Launchpad:
         self.city.bind("<Return>", self.enter_city)
 
     def add_cards(self):
-        paths = filedialog.askopenfilenames(title="Choose a saved results page or RoleIndex board export",
-                filetypes=[("Board results", "*.html *.htm *.json"), ("All files", "*")])
+        paths = filedialog.askopenfilenames(title="Choose HTML, RoleIndex JSON or JobSpy CSV or JSON",
+                filetypes=[("Board results", "*.html *.htm *.json *.csv"), ("All files", "*")])
         if not paths:
             return
         failed = 0
@@ -432,7 +432,7 @@ class Launchpad:
                 failed += 1
         if failed:
             messagebox.showwarning("No readable jobs", f"Could not read {failed} file(s). Choose a saved search results page "
-                "from Indeed, Glassdoor or LinkedIn, or use Export for desktop in the RoleIndex web app.")
+                "from Indeed, Glassdoor or LinkedIn, or a RoleIndex or JobSpy export.")
         if self.board_cards:
             self.import_button.configure(text=f"Add results ({len(self.board_cards)})")
             self.clear_button.pack(side="left", padx=5)

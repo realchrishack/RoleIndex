@@ -158,14 +158,16 @@ The isolated inputs under tests exercise logic only. They never supply search re
 
 ## Job board results
 
-The browser app starts with 49 employer feeds. [RoleIndex Boards](../connect/) opens three search tabs when you ask. It reads job cards from those tabs and sends the displayed listing fields to RoleIndex. It keeps tab IDs in extension session storage. It does not copy cookies, passwords or application answers. This is separate from the optional application helper.
+The browser app starts with 49 employer feeds. [RoleIndex Boards](../connect/) opens Indeed, Glassdoor and LinkedIn tabs when you select **Search jobs** with the board option checked. Uncheck it to search locally across the loaded results. The connector reads job cards from those tabs and checks LinkedIn’s public guest results. It keeps tab IDs in extension session storage. It does not copy cookies, passwords or application answers. This is separate from the optional application helper.
 
-The desktop window checks the first page of each enabled board without using your browser session. If access is limited or the layout changes, use [saved results or the connector](Guide.md#connect-job-boards). The command line still accepts files with `--web-json`.
+The desktop app requests public results from each enabled board without your browser session. It can check up to two more LinkedIn guest pages. A partial page, error, repeat or time limit ends pagination. If access is limited or the layout changes, use [saved results or the connector](Guide.md#connect-job-boards). The command line still accepts files with `--web-json`.
 
 - **Read** counts job links before filters. **Matching** includes jobs shared with other boards. A search link, sign-in prompt or a site's estimated total never adds a listing.
 - **Total** counts groups after filters. RoleIndex compares listing IDs and groups similar titles at the same employer and location. Different employer requisitions stay separate. A group can contain different openings, so compare the links.
-- **Dates** can be missing. The browser requires dates when a time filter is on. Desktop flags uncertain dates for review. Saved HTML with relative ages cannot establish a posting date.
+- **Dates** can be missing. The browser starts on **Any date**. A time filter requires dates. Desktop flags uncertain dates for review. Saved HTML with relative ages cannot establish a posting date.
 - **Coverage** depends on the cards loaded. Confirm each board's location and check the original posting. Imported cards stay in memory until cleared or the app closes. Keep downloaded pages, exports and reports private.
+
+The LinkedIn guest search follows the [JobSpy public search workflow](https://github.com/speedyapply/JobSpy/blob/c1be997b61d6acefec8328f5f56c968ceef7e28a/jobspy/linkedin/__init__.py). RoleIndex also reads JobSpy CSV and JSON exports with up to 3,000 jobs per file. Only individual links to the three boards with a title and employer qualify. No JobSpy installation is required.
 
 ## Remote searches
 

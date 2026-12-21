@@ -128,7 +128,7 @@ def search(role, place, miles, extras, workplace, hours, exclude, progress=lambd
     file_sources = {}
     received = {}
     with ThreadPoolExecutor(max_workers=5) as pool:
-        requests = {pool.submit(read, board): board for board in boards}
+        requests = {pool.submit(read, board): board for board in sorted(boards, key=lambda b: b[0] != "primary")}
         for ready in as_completed(requests):
             board = requests[ready]
             try:

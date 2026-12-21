@@ -83,3 +83,55 @@ test('connector only accepts the RoleIndex page and only re-reads tabs that it o
   assert.equal(tabs.length,3);
   assert.ok(seen.every(id=>[1,2,3].includes(id)));
 });
+
+import {onSource, coverageRows, jobSpyRows, collect} from '../app/primary.js';
+import {boards} from '../app/search.js';
+test('the source directory interleaves all three boards with employers before any results arrive',()=>{
+  const rows=coverageRows(boards,new Map(),[],[],new Map([['indeed','Please check the tab']]));
+  assert.equal(rows.length,52);
+  const list=rows.map(r=>r.name);
+  for(const [left,name,right] of [['GitLab','Glassdoor','Gravity Payments'],['Illumio','Indeed','Intellipet'],['Linear','LinkedIn','Natera']]){
+    const i=list.indexOf(name);
+    assert.deepEqual(list.slice(i-1,i+2),[left,name,right]);
+    assert.equal(rows[i].total,null);
+    assert.equal(rows[i].status,name==='Indeed'?'Check tab':'Not searched');
+  }
+  const feed=coverageRows(boards,new Map([['GitLab',{rows:[]}]]),[],[],new Map()).find(r=>r.name==='GitLab');
+  assert.equal(feed.total,0);
+});
+test('cross-listed matches are visible on each board and only once overall',()=>{
+  const emp={...linked,provider:'greenhouse',url:'https://example.org/job',company:'Example'};
+  const cards=[glass,linked,indeed];
+  const hits=find([emp,...cards]);
+  const rows=coverageRows([{company:'Example'}],new Map([['Example',{rows:[emp]}]]),cards,hits,new Map());
+  assert.equal(hits.length,1);
+  assert.ok(rows.every(r=>r.matches===1 && r.total===1 && onSource(hits[0],r.key)));
+  const hidden=coverageRows([],new Map(),cards,find(cards,{title:'Missing'}),new Map());
+  assert.ok(hidden.every(r=>r.matches===0 && r.total===1));
+});
+test('JobSpy CSV and JSON import only board listing fields and allow quoted newlines',()=>{
+  const input={site:'LinkedIn',job_url:linked.url,company:'Example, Inc',title:'Engineer "A"',location:'Austin, TX',
+    description:'not retained',is_remote:true,date_posted:'2025-07-01'};
+  const csv='site,job_url,company,title,location,description,is_remote,date_posted\r\nLinkedIn,'+linked.url+
+    ',"Example, Inc","Engineer ""A""","Austin, TX","long\ntext",True,2025-07-01\r\n';
+  const [json]=jobSpyRows(JSON.stringify([input,{site:'unsupported'}]));
+  assert.deepEqual(jobSpyRows(csv,true),[json]);
+  assert.equal(json.description,undefined);
+  assert.equal(primaryJob(json,now,false).mode,'Remote');
+  assert.equal(primaryJob({...json,url:'https://unrelated.invalid/jobs/view/1122334455/'}),null);
+  assert.throws(()=>jobSpyRows('a,b\n"unclosed',true));
+});
+test('LinkedIn button cards use the job id, one title and only the visible employer and place',()=>{
+  const card={closest:()=>null,textContent:'Analyst Example Dallas, TX',
+    getAttribute:n=>n==='componentkey'?'job-card-component-ref-1122334455':null,
+    querySelectorAll:()=>[{textContent:'Selected, Analyst (Verified job)Analyst',querySelector:()=>({textContent:'Analyst'})},
+      {textContent:'Example'}, {textContent:'Dallas, TX (Hybrid)'}],querySelector:()=>null};
+  const rows=collect({querySelectorAll:()=>[card,card]},'linkedin');
+  assert.deepEqual(rows,[{provider:'linkedin',url:linked.url,title:'Analyst',company:'Example',location:'Dallas, TX (Hybrid)',date:''}]);
+});
+test('a DFW region belongs to Texas without inferring a specific city',()=>{
+  const region={...linked,place:'Dallas-Fort Worth Metroplex (On-site)'};
+  assert.equal(find([region]).length,1);
+  assert.ok(!areaFor('Georgia',0).match(region));
+  assert.ok(!areaFor('TX',0).match({place:'Dallas, GA'}));
+});

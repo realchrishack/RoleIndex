@@ -94,3 +94,47 @@ class PrimaryBoards(unittest.TestCase):
             self.assertEqual(len(result["jobs"]),1)
             self.assertIn("file only",result["board_stats"])
             self.assertEqual(result["failed"],result["sources"]-1)
+
+    def test_modern_linkedin_cards_and_guest_ids(self):
+        button = """<div role="button" componentkey="job-card-component-ref-4455667788">
+          <div componentkey="job-card-component-ref-4455667788">
+          <p><span>Selected, Analyst (Verified job)</span><span aria-hidden="true">Analyst</span></p>
+          <p>Example</p><p>Dallas-Fort Worth Metroplex (On-site)</p></div></div>"""
+        job, = primary.parse("linkedin", button, live=False)
+        self.assertEqual(job["title"], "Analyst")
+        self.assertEqual(job["url"], "https://www.linkedin.com/jobs/view/4455667788/")
+        self.assertEqual(scan.listed_states(job["location"], None), {"TX"})
+        fragment = LINKED.replace('href="/jobs/view/engineer-at-example-1122334455?trk=x"',
+                                  'data-entity-urn="urn:li:jobPosting:1122334455"')
+        self.assertEqual(primary.parse("linkedin", fragment)[0]["url"], "https://www.linkedin.com/jobs/view/1122334455/")
+
+    def test_guest_results_stop_on_repeat_and_keep_partial_results(self):
+        batch = [{"url": str(i)} for i in range(10)]
+        with patch.object(primary.time, "sleep"), patch.object(primary, "_page",
+                side_effect=[(batch, ""), (batch, "")]) as fetch:
+            jobs, error = primary.fetch("linkedin", "C++", "Texas")
+            self.assertEqual((len(jobs),error), (10,""))
+            self.assertEqual(fetch.call_count,2)
+            self.assertIn("keywords=C%2B%2B&location=Texas&start=10", fetch.call_args.args[1])
+        with patch.object(primary, "_page", return_value=([], "HTTP 403")) as fetch:
+            self.assertEqual(primary.fetch("linkedin", "", ""), ([], "HTTP 403"))
+            self.assertEqual(fetch.call_count,1)
+        with patch.object(primary.time, "sleep"), patch.object(primary, "_page",
+                side_effect=[(batch, ""), ([], "HTTP 429")]):
+            self.assertEqual(primary.fetch("linkedin", "", ""), (batch, ""))
+
+    def test_jobspy_imports_keep_only_board_links(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "jobs.csv"
+            path.write_text('site,title,company,location,job_url,date_posted\n'
+                            'indeed,Analyst,"Example, LLC","Dallas, TX",https://www.indeed.com/viewjob?jk=0123456789abcdef,2025-01-02\n'
+                            'linkedin,Fake,Example,TX,https://example.org/jobs/view/12345678/,2025-01-03\n')
+            job, = primary.load_file(path)
+            self.assertEqual((job["title"],job["company"],str(job["days"][0])),("Analyst","Example, LLC","2025-01-02"))
+            other = path.with_suffix(".json")
+            other.write_text(json.dumps([dict(site="Glassdoor",company="Example",title="Sales",
+                             location="Dallas, TX", job_url="https://www.glassdoor.com/job-listing/j?jl=1001234567890",
+                             is_remote=True, description="private")]))
+            row, = primary.load_file(other)
+            self.assertEqual(scan.listing_id(row), "glassdoor:1001234567890")
+            self.assertNotIn("private",str(row))

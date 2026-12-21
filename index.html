@@ -9,8 +9,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.ashbyhq.com https://boards-api.greenhouse.io; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>RoleIndex · Job search</title>
 <link rel="icon" href="app/RoleIndex.png">
-<link rel="stylesheet" href="app/web.css?v=0.4.0">
-<script type="module" src="app/web.js?v=0.4.0"></script>
+<link rel="stylesheet" href="app/web.css?v=0.4.1">
+<script type="module" src="app/web.js?v=0.4.1"></script>
 </head>
 <body>
 <header>
@@ -22,7 +22,7 @@
   </nav>
   <div class="tools">
    <button id="about"><i data-icon="help"></i><span>How it works</span></button>
-   <a id="mac" href="https://github.com/realchrishack/RoleIndex/releases/download/v0.4.0/RoleIndex-Mac-0.4.0.zip" title="Download the Apple silicon ZIP"><i data-icon="download"></i>Mac app</a>
+   <a id="mac" href="https://github.com/realchrishack/RoleIndex/releases/download/v0.4.1/RoleIndex-Mac-0.4.1.zip" title="Download the Apple silicon ZIP"><i data-icon="download"></i>Mac app</a>
   </div>
  </div>
 </header>
@@ -30,7 +30,7 @@
  <section id="searchArea" aria-label="Search">
   <div class="sky"><div class="wrap">
    <h1>Find your next role<span>.</span></h1>
-   <p>Search 49 employer boards.<br class="mobileOnly"> Free, no sign-up.</p>
+   <p>Search 49 employers for free.<br class="mobileOnly"> Add results from 3 job boards.</p>
   </div></div>
   <div class="wrap dock">
    <form id="filters" autocomplete="off">
@@ -47,7 +47,7 @@
       <option value="">Work setup</option><option>Remote</option><option>Hybrid</option><option>On-site</option>
      </select><i data-icon="down"></i></label>
      <label class="filter"><i data-icon="calendar"></i><select id="days" aria-label="Date posted">
-      <option value="0">Any date</option><option value="1">Past 24 hours</option><option value="4" selected>Past 4 days</option><option value="7">Past week</option><option value="14">Past 2 weeks</option><option value="30">Past month</option><option value="90">Past 90 days</option>
+      <option value="0" selected>Any date</option><option value="1">Past 24 hours</option><option value="4">Past 4 days</option><option value="7">Past week</option><option value="14">Past 2 weeks</option><option value="30">Past month</option><option value="90">Past 90 days</option>
      </select><i data-icon="down"></i></label>
      <label class="filter" id="radiusFilter" hidden><i data-icon="target"></i><select id="radius" aria-label="Search radius">
       <option value="0">City only</option><option value="10">10 miles</option><option value="25" selected>25 miles</option><option value="50">50 miles</option><option value="100">100 miles</option>
@@ -56,12 +56,19 @@
      <button class="link" id="reset" type="reset">Reset</button>
      <button class="coverage" id="coverage" type="button"><span class="indicator"></span><span id="boardCount">Checking boards</span><i data-icon="right"></i></button>
     </div>
-    <div class="boardBar">
-     <button type="button" class="link" id="manageBoards">Add Indeed, Glassdoor &amp; LinkedIn <i data-icon="right"></i></button>
-     <label id="boardChoice" hidden><input type="checkbox" id="includeBoards"> Open all three tabs on search</label>
-     <span id="boardSummary" role="status"></span>
-     <button type="button" class="link" id="showUndated" hidden>Include undated jobs</button>
-    </div>
+    <section class="boardBar" aria-label="Job boards">
+     <div class="boardHead">
+      <h2>Job boards</h2>
+      <span class="small" id="boardHint">Open a board → Copy results → Paste here</span>
+      <label id="boardChoice" hidden><input type="checkbox" id="includeBoards" checked> Search these three in new tabs with Search jobs</label>
+      <button type="button" class="link" id="manageBoards">Add results <i data-icon="right"></i></button>
+     </div>
+     <div id="boardTiles"></div>
+     <div class="boardFoot">
+      <span id="boardSummary" role="status"></span>
+      <button type="button" class="link" id="showUndated" hidden>Use any date</button>
+     </div>
+    </section>
    </form>
    <p id="areaNote" hidden></p>
   </div>
@@ -74,6 +81,7 @@
    <button id="report" disabled><i data-icon="download"></i> <span>Download report</span></button>
   </div>
   <div id="notice" role="status" hidden></div>
+  <div id="sourceScope" hidden><button type="button" id="clearScope" class="link"></button></div>
   <div class="panes">
    <div class="collection">
     <div id="list"><p class="empty">Connecting to employers…</p></div>
