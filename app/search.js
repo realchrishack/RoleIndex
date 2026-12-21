@@ -186,19 +186,41 @@ export function areaFor(input, radius, index, remote = false) {
     return false;
   })};
 }
+const employer = name => normal(name.replace(/&/g,' and ').replace(/[.’']/g,''))
+  .replace(/(?: (?:inc|incorporated|corp|corporation|llc|ltd|limited|plc|llp))+$/,'');
+const site = place => normal(place.replace(/\b(?:united states(?: of america)?|usa)\b/ig,'')
+  .replace(/\((?:remote|hybrid|on[ -]?site)\)/ig,''));
 export function search(records, filters, area, now = Date.now()) {
   const terms = filters.title.split(',').map(normal).filter(Boolean);
-  const seen = new Set(), grouped = new Set(), hits = [];
-  const skip = new Set(filters.skip);
-  for (const job of records) {
-    if (skip.has(job.company) || (filters.mode && job.mode !== filters.mode)) continue;
-    if (filters.days && (job.date === null || job.date < now - filters.days * DAY)) continue;
+  const seen = new Set(), grouped = new Map(), hits = [], byPlace = new Map();
+  const skip = new Set(filters.skip.map(employer));
+  const isPrimary = j => ['indeed','glassdoor','linkedin'].includes(j.provider);
+  const ordered = records.some(isPrimary)
+    ? [...records.filter(j=>!isPrimary(j)), ...records.filter(isPrimary)] : records;
+  for (const job of ordered) {
+    if ((skip.size && skip.has(employer(job.company))) || (filters.mode && job.mode !== filters.mode)) continue;
+    if (filters.days && (job.date === null || (job.oldest ?? job.date) < now - filters.days * DAY)) continue;
     if (terms.length && !terms.some(t => normal(job.title).includes(t))) continue;
     if (!area.match(job) || seen.has(job.url)) continue;
     seen.add(job.url);
-    const key = [job.company, job.req?.toLowerCase() || normal(job.title) + '|' + normal(job.place)].join('|');
-    if (grouped.has(key)) continue;
-    grouped.add(key);
+    const co=employer(job.company), key=[co,normal(job.title),site(job.place)].join('|');
+    // Employer records come first. Keep different requisitions distinct, even
+    // at the same location. A board copy may lack a requisition altogether.
+    let target=key;
+    if (job.req) {
+      target=co+'|req|'+job.req.toLowerCase();
+      if (!byPlace.has(key)) byPlace.set(key,target);
+    } else if (byPlace.has(key)) target=byPlace.get(key);
+    const existing=grouped.get(target);
+    if (existing!==undefined) {
+      const hit=hits[existing];
+      if (hit.provider!==job.provider && !hit.also?.some(src=>src.url===job.url)) {
+        const also=[...(hit.also||[]),{provider:job.provider,url:job.url}];
+        hits[existing]={...hit,also};
+      }
+      continue;
+    }
+    grouped.set(target,hits.length);
     hits.push(job);
   }
   return hits.sort((a,b) => (filters.sort === 'company' && a.company.localeCompare(b.company))
