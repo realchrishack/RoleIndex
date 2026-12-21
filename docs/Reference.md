@@ -138,7 +138,7 @@ Review your records first. The helper remembers its own send attempts during thi
 
 To remove the extension, open **Manage extensions**, find **RoleIndex** and choose **Remove**. You can still run Python.
 
-Python requests public feeds from [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) and [Greenhouse](https://developers.greenhouse.io/job-board.html). Services receive normal request information such as your network address and the board being requested. Filters and history are processed locally. Keep private reports, board lists, imports, résumés, passwords and sign-in links out of public folders. Share the original clean download.
+Python requests public feeds from [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) and [Greenhouse](https://developers.greenhouse.io/job-board.html). Services receive normal request information such as your network address and the board being requested. Local filters and history stay on your device. The desktop board option also sends the title and location to Indeed, Glassdoor and LinkedIn. Keep private reports, board lists, imports, résumés, passwords and sign-in links out of public folders. Share the original clean download.
 
 ## Optional AI instructions
 
@@ -149,12 +149,23 @@ If you already have an assistant that can execute Python with internet access, y
 From the repository root, run the Python tests with Python 3.9 or newer. The JavaScript tests use a current version of Node.js. Neither suite connects to employers.
 
     python3 -B -m unittest discover -v
-    node --test tests/form.test.js tests/gate.test.js tests/web.test.mjs
+    node --test tests/form.test.js tests/gate.test.js tests/web.test.mjs tests/primary.test.mjs
 
 To try the web app locally, run `python3 -m http.server 8000 --bind 127.0.0.1` at the repository root and open `http://127.0.0.1:8000/`. Opening the app requests live listings.
 
 The isolated inputs under tests exercise logic only. They never supply search results. The optional offline test page is separate from the installable extension. These checks cannot establish whether an employer's current form works with the helper.
 
+
+## Job board results
+
+The browser app starts with 49 employer feeds. [RoleIndex Boards](../connect/) opens three search tabs when you ask. It reads job cards from those tabs and sends the displayed listing fields to RoleIndex. It keeps tab IDs in extension session storage. It does not copy cookies, passwords or application answers. This is separate from the optional application helper.
+
+The desktop window checks the first page of each enabled board without using your browser session. If access is limited or the layout changes, use [saved results or the connector](Guide.md#connect-job-boards). The command line still accepts files with `--web-json`.
+
+- **Read** counts job links before filters. **Matching** includes jobs shared with other boards. A search link, sign-in prompt or a site's estimated total never adds a listing.
+- **Total** counts groups after filters. RoleIndex compares listing IDs and groups similar titles at the same employer and location. Different employer requisitions stay separate. A group can contain different openings, so compare the links.
+- **Dates** can be missing. The browser requires dates when a time filter is on. Desktop flags uncertain dates for review. Saved HTML with relative ages cannot establish a posting date.
+- **Coverage** depends on the cards loaded. Confirm each board's location and check the original posting. Imported cards stay in memory until cleared or the app closes. Keep downloaded pages, exports and reports private.
 
 ## Remote searches
 
@@ -162,4 +173,4 @@ Select Entire state and Remote to see state listings alongside a separate group 
 
 The default Remote-only scan also reads the [Remotive public feed](https://remotive.com). The feed has a 24-hour delay and a local cache of up to six hours in `~/.live-job-scan/remotive.json`. Only public listings go in this cache. Click a Remotive job link to check the full listing. Remotive dates are board dates. Explicit command-line `--board` selections and `--web-only` skip Remotive. All filtering still happens locally.
 
-This is a search of participating sources. The Fortune 500 suggestions are exclusions only. The scanner does not automatically search every employer or search LinkedIn, Indeed or Glassdoor. Check the individual source results for outages.
+This is a search of participating sources. The Fortune 500 suggestions are exclusions only. Check individual sources for outages and missing dates.
