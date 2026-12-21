@@ -5,9 +5,63 @@
   const text = s => typeof s === 'string' ? s.replace(/\s+/g,' ').trim().slice(0,300) : '';
   function queries(title, place) {
     const query = (base, args) => base+'?'+new URLSearchParams(args);
-    // Glassdoor can discard free-text location hints. Use the confirmed
-    // state identifier where available and still check each job locally.
-    const area=/^(?:texas|tx)$/i.test(place.trim()) ? {locT:'S',locId:'1347'} : {locKeyword:place};
+    // Glassdoor may ignore free-text states. Keep city names in links.
+    const stateIds = {
+      al:'105', 'alabama':'105',
+      ak:'496', 'alaska':'496',
+      az:'483', 'arizona':'483',
+      ar:'1892', 'arkansas':'1892',
+      ca:'2280', 'california':'2280',
+      co:'2519', 'colorado':'2519',
+      ct:'2697', 'connecticut':'2697',
+      de:'3523', 'delaware':'3523',
+      dc:'1211', 'district of columbia':'1211',
+      fl:'3318', 'florida':'3318',
+      ga:'3426', 'georgia':'3426',
+      hi:'1385', 'hawaii':'1385',
+      id:'132', 'idaho':'132',
+      il:'302', 'illinois':'302',
+      in:'2124', 'indiana':'2124',
+      ia:'2733', 'iowa':'2733',
+      ks:'3107', 'kansas':'3107',
+      ky:'1141', 'kentucky':'1141',
+      la:'2792', 'louisiana':'2792',
+      me:'758', 'maine':'758',
+      md:'3201', 'maryland':'3201',
+      ma:'3399', 'massachusetts':'3399',
+      mi:'527', 'michigan':'527',
+      mn:'1775', 'minnesota':'1775',
+      ms:'1553', 'mississippi':'1553',
+      mo:'386', 'missouri':'386',
+      mt:'669', 'montana':'669',
+      ne:'792', 'nebraska':'792',
+      nv:'2756', 'nevada':'2756',
+      nh:'2403', 'new hampshire':'2403',
+      nj:'39', 'new jersey':'39',
+      nm:'1181', 'new mexico':'1181',
+      ny:'428', 'new york':'428',
+      nc:'1282', 'north carolina':'1282',
+      nd:'3517', 'north dakota':'3517',
+      oh:'2235', 'ohio':'2235',
+      ok:'847', 'oklahoma':'847',
+      or:'3163', 'oregon':'3163',
+      pa:'3185', 'pennsylvania':'3185',
+      ri:'3156', 'rhode island':'3156',
+      sc:'3411', 'south carolina':'3411',
+      sd:'1502', 'south dakota':'1502',
+      tn:'1968', 'tennessee':'1968',
+      tx:'1347', 'texas':'1347',
+      ut:'255', 'utah':'255',
+      vt:'1765', 'vermont':'1765',
+      va:'323', 'virginia':'323',
+      wa:'3020', 'washington':'3020',
+      wv:'1939', 'west virginia':'1939',
+      wi:'481', 'wisconsin':'481',
+      wy:'1258', 'wyoming':'1258',
+      pr:'1618', 'puerto rico':'1618',
+    };
+    const key=place.trim().toLowerCase();
+    const area=Object.hasOwn(stateIds,key) ? {locT:'S',locId:stateIds[key]} : {locKeyword:place};
     return {
       indeed:query('https://www.indeed.com/jobs',{q:title,l:place}),
       glassdoor:query('https://www.glassdoor.com/Job/jobs.htm',{'sc.keyword':title,...area}),

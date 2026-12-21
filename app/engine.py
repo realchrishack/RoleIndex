@@ -1,4 +1,4 @@
-"""Shared data for the desktop window. All job requests and filtering run in Python."""
+"""Shared data for the desktop window. Public board results and employer feeds are filtered locally."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
@@ -136,6 +136,21 @@ def search(role, place, miles, extras, workplace, hours, exclude, progress=lambd
             except (OSError, ValueError, scan.HTTPException):
                 received[board] = [], "could not read this board"
             progress(f"Checked {len(received)} of {len(boards)} {label}")
+    # A refused request need not leave the user with an empty board.
+    # Retrieve one shared snapshot without sending keywords or location.
+    missing = {key for board, key in added if include_boards and received[board, key][1]}
+    if missing:
+        try:
+            recent = primary.recent_index()
+        except (OSError, ValueError, scan.HTTPException, RecursionError):
+            recent = []
+        for key in missing:
+            cards_for_board = [card for card in recent if card["provider"] == key]
+            if not cards_for_board:
+                continue
+            latest = max(scan.timestamp(card["seen"]) for card in cards_for_board).astimezone()
+            file_sources[key] = "index · " + latest.strftime("%b %d %H:%M %Z")
+            received["primary", key] = ([primary.from_card(card) for card in cards_for_board], "")
     rows, coverage = [], []
     for board in boards:
         source, slug = board
@@ -172,7 +187,9 @@ def search(role, place, miles, extras, workplace, hours, exclude, progress=lambd
             info += " (" + file_sources[key] + ")"
         board_stats.append(primary.NAMES[key] + " " + info)
     if added and failed:
-        warning = f"{failed} sources unavailable. See Source coverage or add results from your browser. " + area.warning
+        warning = f"{failed} sources unavailable. See Source coverage for details. " + area.warning
+    if any(v.startswith("index") for v in file_sources.values()):
+        warning = (warning + " Live access limited. Indexed boards show a recent US sample.").strip()
     lookback = "Any date" if hours is None else f"Last {hours} hours"
     if hours and hours % 24 == 0:
         lookback = "Last " + scan.plural(hours // 24, "day")

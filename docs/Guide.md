@@ -13,23 +13,17 @@
 
 ## Connect job boards
 
-[Indeed, Glassdoor and LinkedIn](https://realchrishack.github.io/RoleIndex/#boards) appear on the search screen and alphabetically under **All 52**. The 49 employer feeds load automatically.
+**Browser** → [Open RoleIndex](https://realchrishack.github.io/RoleIndex/) → **Search jobs**. Recent listings from [Indeed, Glassdoor and LinkedIn](https://realchrishack.github.io/RoleIndex/#boards) appear automatically when available. No extension or upload required.
 
-**No installation** → Enter a title and location → Open a board → Copy results with links → Paste into RoleIndex → **Show results**.
+**Mac app** → Leave the three boards checked → **Find jobs**. Temporary search windows open and close on their own. If a board declines the request, RoleIndex tries the shared index and labels those results.
 
-**One-click search on desktop** → [Get RoleIndex Boards](https://github.com/realchrishack/RoleIndex/releases/download/v0.4.1/RoleIndex-Boards-0.4.1.zip) → Unzip → Open Chrome or Brave → **Manage extensions** → **Developer mode** → **Load unpacked** → Choose the folder with `manifest.json`.
+**Coverage** → The index samples public results across US locations every four hours. Entries expire 72 hours after collection. Select a board’s count to see matches, or its name to check the full search on that site. Some listings have no posting date.
 
-Reload RoleIndex → **Search jobs** opens three search tabs while the box is checked. Confirm the location on each site. If needed, sign in or load more jobs → **Manage tabs** → **Read tabs again**.
-
-**Already have results?** Choose **Add results** → **Open files** for a saved HTML page or JobSpy CSV or JSON. Choose **Any date** for undated jobs.
-
-**Mac app** → **Find jobs** requests each selected board directly. For blocked boards, choose **Add results** → Select saved HTML, a JobSpy file or a RoleIndex desktop export → **Find jobs**.
-
-Searches send the title and location to the boards you open. A board may require sign-in. [How counts work](Reference.md#job-board-results)
+[Optional imports, extra searches and privacy](Reference.md#job-board-results)
 
 ## Install on an Apple silicon Mac
 
-[Download the Mac app](https://github.com/realchrishack/RoleIndex/releases/download/v0.4.1/RoleIndex-Mac-0.4.1.zip) → Unzip → Drag **RoleIndex** to **Applications** → Open it.
+[Download the Mac app](https://github.com/realchrishack/RoleIndex/releases/download/v0.5.0/RoleIndex-Mac-0.5.0.zip) → Unzip → Drag **RoleIndex** to **Applications** → Open it.
 
 Python is included. This build has no Apple Developer ID signature or notarization. If macOS blocks it, [open RoleIndex in your browser](https://realchrishack.github.io/RoleIndex/) and keep your security settings in place.
 
@@ -59,7 +53,7 @@ Try "Product Designer" → Seattle, WA → 25 mi → Hybrid → 7 days. Leave th
 
 ## Search coverage
 
-RoleIndex checks 49 employer boards on Greenhouse and Ashby. [Connect Indeed, Glassdoor and LinkedIn](#connect-job-boards) to include their readable listings. Check individual board counts to see what came through.
+RoleIndex checks 49 employer boards on Greenhouse and Ashby. [The three job boards](#connect-job-boards) contribute only listings RoleIndex could read. Check individual board counts to see what came through.
 
 **Browser** → State searches look for the state name or abbreviation. **Remote** also includes US remote jobs. Check eligibility on the employer’s site.
 

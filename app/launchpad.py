@@ -300,7 +300,7 @@ class Launchpad:
     def search_form(self):
         label(self.form, "Find your next role", 30, NAVY, True).pack(fill="x")
         count = sum(len(boards) for boards in engine.scan.BOARDS.values())
-        label(self.form, f"Search {count} employer boards. Add results from Indeed, Glassdoor and LinkedIn below.",
+        label(self.form, f"Search {count} employers plus Indeed, Glassdoor and LinkedIn.",
               15, MUTED).pack(fill="x", pady=(5, 18))
         cards = tk.Frame(self.form, bg=BG)
         cards.pack(fill="both", expand=True)
@@ -314,7 +314,7 @@ class Launchpad:
         self.scope = tk.StringVar(value="city")
         self.state_name = tk.StringVar(value="Choose a state")
         self.mode = tk.StringVar(value="Any")
-        self.days = tk.StringVar(value="4")
+        self.days = tk.StringVar(value="Any date")
         self.role = self.field(left, "Job title or keywords", self.title)
         label(left, "Separate titles with commas. Leave blank for all jobs.",
               12, MUTED).pack(fill="x", pady=(4, 13))
@@ -356,10 +356,9 @@ class Launchpad:
         self.field(work, "Work setup", self.mode, MODES)
         period = tk.Frame(row, bg=WHITE)
         period.grid(row=0, column=1, sticky="ew", padx=(12, 0))
-        label(period, "Posted within", 14, INK, True).pack(fill="x", pady=(0, 5))
-        label(period, "days", 14, MUTED).pack(side="right", padx=(7, 0))
-        self.day_input = ttk.Spinbox(period, from_=1, to=90, increment=1, wrap=False,
-                                    textvariable=self.days, font=font(), width=4)
+        label(period, "Posted within (days)", 14, INK, True).pack(fill="x", pady=(0, 5))
+        self.day_input = ttk.Combobox(period, values=("Any date", "1", "4", "7", "14", "30", "60", "90"),
+                                      textvariable=self.days, font=font(), width=9)
         self.day_input.pack(side="left", fill="x", expand=True)
         self.inputs.append(self.day_input)
         self.day_error = label(row, "", 13, ALERT, wrap=300)
@@ -401,11 +400,11 @@ class Launchpad:
         check = ttk.Checkbutton(right, text="Indeed, Glassdoor & LinkedIn", variable=self.include_boards,
                                 style="Board.TCheckbutton")
         check.pack(anchor="w", pady=(12, 3))
-        label(right, "Send title and location to each board. If blocked, add results from your browser.",
+        label(right, "Send title and location to the boards. Limited access uses recent indexed jobs.",
               12, MUTED, wrap=245).pack(fill="x", pady=(0, 6))
         controls = tk.Frame(right, bg=WHITE)
         controls.pack(fill="x")
-        self.import_button = button(controls, "Add results", self.add_cards)
+        self.import_button = button(controls, "Import (optional)", self.add_cards)
         self.import_button.pack(side="left")
         self.clear_button = button(controls, "Clear", self.clear_cards)
         self.inputs.extend([check, self.import_button, self.clear_button])
@@ -434,12 +433,12 @@ class Launchpad:
             messagebox.showwarning("No readable jobs", f"Could not read {failed} file(s). Choose a saved search results page "
                 "from Indeed, Glassdoor or LinkedIn, or a RoleIndex or JobSpy export.")
         if self.board_cards:
-            self.import_button.configure(text=f"Add results ({len(self.board_cards)})")
+            self.import_button.configure(text=f"Imported ({len(self.board_cards)})")
             self.clear_button.pack(side="left", padx=5)
 
     def clear_cards(self):
         self.board_cards.clear()
-        self.import_button.configure(text="Add results")
+        self.import_button.configure(text="Import (optional)")
         self.clear_button.pack_forget()
 
     def change_scope(self, *_):
@@ -546,7 +545,7 @@ class Launchpad:
 
     def posted_hours(self, *_):
         try:
-            hours = engine.days_to_hours(self.days.get())
+            hours = 0 if self.days.get().strip().casefold() == "any date" else engine.days_to_hours(self.days.get())
         except ValueError as exc:
             self.day_error.configure(text=str(exc))
             self.day_error.grid()
@@ -567,7 +566,7 @@ class Launchpad:
             return
         values = (self.title.get().strip(), place, miles, extras,
                   "" if self.mode.get() == "Any" else self.mode.get(),
-                  hours, self.exclude.selected())
+                  hours or None, self.exclude.selected())
         self.busy = True
         for widget in self.inputs + [self.find, self.result_tab]:
             widget.state(["disabled"])

@@ -149,7 +149,7 @@ If you already have an assistant that can execute Python with internet access, y
 From the repository root, run the Python tests with Python 3.9 or newer. The JavaScript tests use a current version of Node.js. Neither suite connects to employers.
 
     python3 -B -m unittest discover -v
-    node --test tests/form.test.js tests/gate.test.js tests/web.test.mjs tests/primary.test.mjs
+    node --test tests/*.test.js tests/*.test.mjs
 
 To try the web app locally, run `python3 -m http.server 8000 --bind 127.0.0.1` at the repository root and open `http://127.0.0.1:8000/`. Opening the app requests live listings.
 
@@ -158,9 +158,13 @@ The isolated inputs under tests exercise logic only. They never supply search re
 
 ## Job board results
 
-The browser app starts with 49 employer feeds. [RoleIndex Boards](../connect/) opens Indeed, Glassdoor and LinkedIn tabs when you select **Search jobs** with the board option checked. Uncheck it to search locally across the loaded results. The connector reads job cards from those tabs and checks LinkedIn’s public guest results. It keeps tab IDs in extension session storage. It does not copy cookies, passwords or application answers. This is separate from the optional application helper.
+The web app combines 49 live employer feeds with a [shared public index](https://github.com/realchrishack/RoleIndex/blob/public-index/listings.json). Your browser requests one file without sending your search terms. Filters run on your device.
 
-The desktop app requests public results from each enabled board without your browser session. It can check up to two more LinkedIn guest pages. A partial page, error, repeat or time limit ends pagination. If access is limited or the layout changes, use [saved results or the connector](Guide.md#connect-job-boards). The command line still accepts files with `--web-json`.
+**Index refresh** → A [scheduled task](../.github/workflows/refresh.yml) runs every four hours. It rotates through US states, DC and Puerto Rico and checks the first public result page for each selected area. It keeps only the board, title, employer, location, posting date if available, listing link and observation time. It stops querying a board on refusal. Schedules can be delayed and sites can block access. Older results retain their original observation times and drop from view after 72 hours. Time since collection is different from job age.
+
+**Mac** → With the three boards checked, the packaged app sends the title and location directly to their search pages. Indeed and Glassdoor use temporary, read-only WebKit windows with separate storage. Glassdoor searches the state when a US state code is available. RoleIndex applies your city or radius locally. LinkedIn can return up to two additional guest pages. Results are partial. A board that cannot be reached can show a dated sample from the shared index. Source builds without the native component try regular web requests.
+
+**Optional extra results** → **More options** on the website lets you paste cards or open files. In the Mac app use **Import (optional)**. For the optional [Chrome or Brave connector](https://github.com/realchrishack/RoleIndex/releases/download/v0.5.0/RoleIndex-Boards-0.5.0.zip), extract the ZIP → **Manage extensions** → **Developer mode** → **Load unpacked** → Select the folder. Reload RoleIndex to choose when to open and read results tabs. The connector keeps tab IDs in session storage. It is separate from the application helper.
 
 - **Read** counts job links before filters. **Matching** includes jobs shared with other boards. A search link, sign-in prompt or a site's estimated total never adds a listing.
 - **Total** counts groups after filters. RoleIndex compares listing IDs and groups similar titles at the same employer and location. Different employer requisitions stay separate. A group can contain different openings, so compare the links.

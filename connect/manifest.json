@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RoleIndex Boards",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Bring job cards from requested Indeed, Glassdoor and LinkedIn search tabs into RoleIndex.",
   "permissions": ["scripting", "storage"],
   "host_permissions": [

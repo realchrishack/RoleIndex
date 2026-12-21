@@ -1,0 +1,46 @@
+name: Refresh public job listings
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/refresh.yml
+      - tools/refresh.py
+      - tools/RoleIndexWeb.m
+      - tools/build-reader.sh
+
+concurrency:
+  group: roleindex-public-index
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    if: github.repository == 'realchrishack/RoleIndex' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Read the previous public sample
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/public-index
+          git worktree add --detach "$RUNNER_TEMP/index" FETCH_HEAD
+      - name: Read public listings without a user account
+        run: |
+          bash tools/build-reader.sh "$RUNNER_TEMP/bin"
+          python3 -IB tools/refresh.py "$RUNNER_TEMP/bin/RoleIndexWeb" "$RUNNER_TEMP/index/listings.json" --previous "$RUNNER_TEMP/index/listings.json"
+      - name: Publish only the new index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/index"
+          git add -f -- listings.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh public job listings' -- listings.json
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/public-index

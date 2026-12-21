@@ -64,3 +64,13 @@
 !/app/primary.py
 !/tests/primary.test.mjs
 !/tests/test_primary.py
+
+!/tools/
+!/tools/RoleIndexWeb.m
+!/tools/refresh.py
+!/tools/build-reader.sh
+!/.github/
+!/.github/workflows/
+!/.github/workflows/refresh.yml
+!/tests/test_refresh.py
+!/tests/index.test.mjs
