@@ -147,6 +147,8 @@ function miles(a, b) {
   return 7918 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 function hasState(text, code) {
+  // LinkedIn uses this region in place of a city and postal abbreviation.
+  if (code==='TX' && /^dallas (?:fort|ft) worth metroplex(?: (?:on site|onsite|remote|hybrid))?$/.test(normal(text))) return true;
   text = text.replace(/\bD\.\s*C\./gi, 'DC');
   if (code === 'WA') text = text.replace(/\bWashington\s*,?\s*(?:DC|District of Columbia)\b/gi, 'DC');
   if (code === 'VA') text = text.replace(/\bWest Virginia\b/gi, 'WV');
@@ -215,7 +217,7 @@ export function search(records, filters, area, now = Date.now()) {
     if (existing!==undefined) {
       const hit=hits[existing];
       if (hit.provider!==job.provider && !hit.also?.some(src=>src.url===job.url)) {
-        const also=[...(hit.also||[]),{provider:job.provider,url:job.url}];
+        const also=[...(hit.also||[]),{provider:job.provider,url:job.url,company:job.company}];
         hits[existing]={...hit,also};
       }
       continue;

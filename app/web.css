@@ -197,8 +197,7 @@ dialog::backdrop{background:#08253466}
  .actions h2{font-size:17px}.actions{gap:4px}.tag{display:none}
  .coverage{margin-left:5px}article .line{flex-wrap:wrap}
 }
-.boardBar,.boardLinks,#boardChoice{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
-.boardBar{padding-top:12px;font-size:14px}
+.boardLinks,#boardChoice{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
 #boardSummary{color:var(--muted);font-size:13px}
 #boardChoice{cursor:pointer;gap:7px}
 #boardChoice input{accent-color:var(--accent);width:16px;height:16px}
@@ -208,4 +207,66 @@ dialog::backdrop{background:#08253466}
 #cardStatus .status{min-height:0;padding:6px 0}
 #cardStatus .problem{color:#9c431c;font-size:13px}
 #modalBody .boardLinks button,#modalBody .boardLinks a{font-size:14px}
-@media(max-width:580px){.boardBar{font-size:13px;padding-top:8px}.boardLinks{gap:8px}#boardSummary{line-height:1.8}}
+.boardBar{margin-top:16px;padding:12px 18px 15px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);font-size:14px}
+.boardHead,.boardTile,.boardFoot{display:flex;align-items:center;gap:12px}
+.boardHead{flex-wrap:wrap;gap:5px 14px;margin-bottom:8px}
+.boardHead h2{font-size:16px;letter-spacing:-.015em}
+.boardHead .link{margin-left:auto;padding:4px 0}
+.boardHead .link svg,.boardTile svg{width:15px;height:15px}
+#boardTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.boardTile{background:var(--soft);padding:5px 12px;border-radius:9px;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.boardSearch{color:var(--ink);gap:6px;padding:6px 0;font-size:15px}
+.boardSearch svg{color:var(--muted)}
+.tileCount{font-size:13px;font-weight:500;color:var(--muted);padding:6px 0}
+.tileCount.reported,.tileCount:hover,.boardSearch:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.tileCount.reported{font-weight:650}
+.boardFoot{flex-wrap:wrap;gap:0 8px}
+#boardSummary:not(:empty){margin-top:10px}
+#sourceScope{margin-bottom:13px}
+#clearScope{background:var(--mint);border:1px solid #addcd4;border-radius:9px;padding:8px 13px}
+.sourceKinds{display:grid;grid-template-columns:auto 1fr 1fr;gap:3px;background:var(--soft);padding:4px;border-radius:10px;margin-bottom:12px}
+.sourceKinds button{font-size:14px;padding:8px 12px;border-radius:7px;color:var(--muted)}
+.sourceKinds button[aria-pressed=true]{color:white;background:var(--accent)}
+#sourceList{max-height:49vh;overflow:auto;overscroll-behavior:contain}
+.sourceLine,.sourceLink{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:10px;text-align:left}
+.sourceLine{border-bottom:1px solid var(--line);min-height:45px;padding:0 5px}
+.sourceLink{width:100%;font-weight:500;padding:10px 0}
+.sourceLink:focus-visible{outline-offset:-2px}
+.sourceLine:has(.sourceLink:hover){background:var(--soft)}
+.sourceLine strong{font-size:13px;text-align:right;color:var(--muted);font-weight:550;margin-left:auto}
+.sourceLink strong{color:var(--accent)}
+.sourceLink svg{width:15px;color:var(--muted)}
+.sourceLine small{font-size:12px;display:block;color:var(--muted);font-weight:450}
+.sourceLink .boardType{color:var(--accent)}
+.connectorSetup{margin-top:16px;border-top:1px solid var(--line)}
+#pasteStatus:not(:empty){font-weight:600;color:var(--accent)}
+@media(max-width:800px){
+ .boardBar{padding:10px 12px 12px;margin-top:11px;font-size:13px}
+ .boardTile{display:grid;justify-content:center;gap:0;padding:3px 5px}
+ .boardSearch{font-size:14px;padding:5px 0}
+ .tileCount{font-size:12px;padding:2px 0 6px}
+ .boardHead h2{font-size:15px}
+ #boardHint,#boardChoice{order:3;width:100%;font-size:12px}
+ #boardTiles{gap:6px}
+}
+@media(max-width:540px){
+ #boardTiles{gap:4px}
+ .boardTile{padding:3px}
+ .boardSearch{gap:3px;font-size:13px}
+ .boardSearch svg{width:12px}
+ .tileCount{font-size:11px}
+ .boardLinks{gap:8px}
+ #modalBody{padding:3px 16px 18px}
+ .modalHead{padding:12px 16px}
+ .sourceKinds button{font-size:12px;padding:8px 5px}
+ .sourceLine,.sourceLink{font-size:13px;gap:5px}
+ .sourceLine strong{font-size:12px}
+ .modalHead h2{font-size:18px}
+ #boardChoice{gap:5px}
+ #boardChoice input{flex-shrink:0}
+}
+@media(max-width:360px){
+ .boardSearch svg{display:none}
+ .boardBar{padding:8px}
+ .sourceKinds button{padding:7px 2px}
+}
