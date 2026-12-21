@@ -1,8 +1,10 @@
 """RoleIndex's live, read-only LinkedIn endpoint. No query or result storage."""
 import os
 import re
-from threading import BoundedSemaphore
-from time import monotonic
+from email.utils import parsedate_to_datetime
+from math import ceil
+from threading import BoundedSemaphore, Lock
+from time import monotonic, time
 from urllib.parse import urlsplit
 
 from flask import Flask, jsonify, request
@@ -19,6 +21,19 @@ MODES = {'On-site': '1', 'Remote': '2', 'Hybrid': '3'}
 MAX_JOBS = 20
 slots = BoundedSemaphore(2)
 cooldown = 0.0
+cooldown_lock = Lock()
+
+
+def pause_board(value):
+    # Retry-After can be a delay in seconds or an HTTP date. A concurrent
+    # shorter response must never end an existing cooldown early.
+    global cooldown
+    try:
+        seconds = int(value) if re.fullmatch('[0-9]{1,12}', value) else parsedate_to_datetime(value).timestamp() - time()
+    except (TypeError, ValueError, OverflowError, OSError):
+        seconds = 60
+    with cooldown_lock:
+        cooldown = max(cooldown, monotonic() + max(60, seconds))
 
 
 def validate(data):
@@ -50,7 +65,6 @@ class GuestPages(HTTPAdapter):
     empty = False
 
     def send(self, request, **kwargs):
-        global cooldown
         target = urlsplit(request.url)
         if (request.method != 'GET' or target.scheme != 'https' or target.netloc != 'www.linkedin.com'
                 or target.path != '/jobs-guest/jobs/api/seeMoreJobPostings/search' or self.count >= 2):
@@ -65,8 +79,7 @@ class GuestPages(HTTPAdapter):
             with reply:
                 if reply.status_code == 429:
                     self.reason = 'rate_limited'
-                    seconds = reply.headers.get('Retry-After', '')
-                    cooldown = monotonic() + max(60, int(seconds) if re.fullmatch('[0-9]{1,7}', seconds) else 60)
+                    pause_board(reply.headers.get('Retry-After', '').strip())
                 if reply.status_code != 200:
                     raise ValueError('Board unavailable')
                 # JobSpy reads the response as text. Bound the decoded HTML
@@ -132,6 +145,10 @@ def headers(reply):
     reply.headers['Cache-Control'] = 'no-store'
     reply.headers['X-Content-Type-Options'] = 'nosniff'
     reply.headers['Vary'] = 'Origin'
+    if reply.status_code == 429:
+        # A full worker pool can clear quickly. Board limits take precedence.
+        reply.headers['Retry-After'] = str(max(5, ceil(cooldown - monotonic())))
+        reply.headers['Access-Control-Expose-Headers'] = 'Retry-After'
     if request.headers.get('Origin') == ORIGIN:
         reply.headers['Access-Control-Allow-Origin'] = ORIGIN
         reply.headers['Access-Control-Allow-Methods'] = 'POST'

@@ -146,10 +146,19 @@ class SearchTests(unittest.TestCase):
             result = self.post()
             self.assertEqual((result.status_code, result.json), (429, {'error':'rate_limited'}))
             self.assertEqual(result.headers['Cache-Control'], 'no-store')
+            self.assertEqual(result.headers['Access-Control-Expose-Headers'], 'Retry-After')
+            self.assertEqual(result.headers['Retry-After'], str(max(5, 220-now)))
             self.assertEqual(result.headers['Access-Control-Allow-Origin'], server.ORIGIN)
         self.assertEqual(self.send.call_count, 1)
         self.clock.return_value = 221
         self.assertEqual(self.post().status_code, 200)
+
+    def test_date_limit_is_not_shortened_by_a_later_failure(self):
+        with patch.object(server, 'time', return_value=0):
+            server.pause_board('Thu, 01 Jan 1970 00:03:00 GMT')
+        server.pause_board('invalid')
+        self.assertEqual(self.post().headers['Retry-After'], '180')
+        self.send.assert_not_called()
 
     def test_later_rate_limit_keeps_first_page_as_partial(self):
         self.send.side_effect = [reply(page()), reply(status=429)]
@@ -162,7 +171,9 @@ class SearchTests(unittest.TestCase):
 
     def test_busy_service_does_not_queue_or_make_requests(self):
         with server.slots, server.slots:
-            self.assertEqual(self.post().status_code, 429)
+            busy = self.post()
+            self.assertEqual(busy.status_code, 429)
+            self.assertEqual(busy.headers['Retry-After'], '5')
         self.send.assert_not_called()
 
     def test_cors_preflight_and_health_do_not_search(self):
