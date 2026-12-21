@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {readLinkedIn,fetchLinkedIn} from '../app/linkedin.js';
+import {linkedInSearch} from '../app/primary.js';
 import {search,areaFor} from '../app/search.js';
 
 const card={id:'1234567890',title:'C++ Engineer',company:'Test',location:'Austin, TX, USA',date:'2025-01-23'};
@@ -50,6 +51,18 @@ test('rate limits, timeouts and unavailable service stay distinct',async t=>{
     mock.mock.mockImplementation(async()=>new Response('Error',{status}));
     await assert.rejects(fetchLinkedIn(filters,new AbortController().signal),{code});
   }
+});
+
+test('rate limits include a local retry time without automatically resending a query',async t=>{
+  t.mock.method(Date,'now',()=>1000);
+  const mock=t.mock.method(globalThis,'fetch',async()=>new Response('',{status:429,headers:{'Retry-After':'80'}}));
+  const client=linkedInSearch(fetchLinkedIn,()=>{});
+  await client.run(filters,false);
+  assert.equal(client.state.phase,'rate_limited');
+  assert.equal(client.state.retryAt,81000);
+  assert.equal(mock.mock.callCount(),1);
+  client.clear();
+  assert.equal(client.state.retryAt,undefined);
 });
 
 test('superseding a query aborts its upstream request',async t=>{
