@@ -1,4 +1,4 @@
-import {primaryJob} from './primary.js?v=0.6.0';
+import {primaryJob} from './primary.js?v=0.6.1';
 import {states} from './boards.js';
 
 // The public site uses a single fixed service. Local development serves
@@ -42,7 +42,13 @@ export async function fetchLinkedIn({title,location,mode,days,radius},signal) {
       cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({title,location:state||location,mode,days,radius})});
-    if (response.status===429) throw failure('rate_limited');
+    if (response.status===429) {
+      const error=failure('rate_limited');
+      const seconds=Number(response.headers.get('Retry-After'));
+      if (Number.isSafeInteger(seconds) && seconds>0 && seconds<=31536000)
+        error.retryAt=Date.now()+seconds*1000;
+      throw error;
+    }
     if (response.status===504) throw failure('timeout');
     if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')
       || Number(response.headers.get('content-length'))>160000) throw failure();

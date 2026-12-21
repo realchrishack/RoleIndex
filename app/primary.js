@@ -131,6 +131,7 @@ export function linkedInSearch(fetchLive,onDone) {
       if (signal.aborted) return;
       const phase=['rate_limited','timeout'].includes(error?.code)?error.code:'unavailable';
       state={phase,jobs:[]};
+      if (phase==='rate_limited' && Number.isFinite(error.retryAt)) state.retryAt=error.retryAt;
     }
     controller=null;
     onDone();
