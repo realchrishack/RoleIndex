@@ -10,6 +10,22 @@ async function readTab(tabId,provider) {
   return result.rows;
 }
 
+// Run only in the requested LinkedIn results tab, after it has displayed jobs.
+// Use the guest search format from JobSpy. No account cookies or extra origins.
+async function guestJobs(title,place) {
+  if (location.origin!=='https://www.linkedin.com' || !location.pathname.startsWith('/jobs/')) return [];
+  const params=new URLSearchParams({keywords:title,location:place,start:0});
+  const response=await fetch('/jobs-guest/jobs/api/seeMoreJobPostings/search?'+params,{
+    credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5000)
+  });
+  if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return [];
+  const html=await response.text();
+  if (html.length>1000000) return [];
+  const template=document.createElement('template');
+  template.innerHTML=html.replace(/^\s*<!doctype html>/i,'');
+  return globalThis.RoleIndexReader.collect(template.content,'linkedin');
+}
+
 async function run({title,place,read},owner) {
   const key='search-'+owner;
   const tabs=read ? (await chrome.storage.session.get(key))[key] || {} : {};
@@ -27,7 +43,16 @@ async function run({title,place,read},owner) {
         if (ms) await wait(ms);
         try {
           const rows=await readTab(id,provider);
-          if (rows.length) return {provider,rows};
+          if (!rows.length) continue;
+          if (!read && provider==='linkedin') {
+            try {
+              const [{result}]=await chrome.scripting.executeScript({
+                target:{tabId:id},func:guestJobs,args:[title,place]
+              });
+              if (Array.isArray(result)) rows.push(...result);
+            } catch { /* A failed guest search must not discard visible jobs. */ }
+          }
+          return {provider,rows};
         } catch { /* Tab may still be navigating. */ }
       }
       return {provider,error:'No cards read. Check the tab or sign in.'};

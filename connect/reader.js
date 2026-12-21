@@ -55,7 +55,7 @@
       id:'data-jobid'
     },
     linkedin:{
-      card:'.job-search-card, .base-search-card, .job-card-container, [data-occludable-job-id], .jobs-search-results__list-item, .jobs-search__results-list > li',
+      card:'.job-search-card, .base-search-card, .job-card-container, [data-occludable-job-id], .jobs-search-results__list-item, .jobs-search__results-list > li, [componentkey^="job-card-component-ref-"]',
       job:'a[href*="/jobs/view/"]',
       title:'.base-search-card__title, .job-card-list__title--link strong, .job-card-list__title, .job-card-list__title--link, .job-card-container__link strong, [data-testid="job-title"]',
       employer:'.base-search-card__subtitle, .job-card-container__primary-description, .artdeco-entity-lockup__subtitle, .job-card-container__company-name, [data-testid="company-name"]',
@@ -64,21 +64,41 @@
       id:'data-job-id'
     }
   };
+  // Some LinkedIn search cards are buttons. The card ID is the job ID,
+  // and the title is repeated for screen readers. Read the visible copy once.
+  function linkedCard(card) {
+    const id=card.getAttribute('componentkey')?.match(/^job-card-component-ref-(\d{6,18})$/)?.[1];
+    if (!id) return null;
+    const [heading, company, place, ...details]=card.querySelectorAll('p');
+    const title=text((heading?.querySelector('[aria-hidden="true"]') || heading)?.textContent)
+      .replace(/^Selected,\s*/i,'').replace(/\s*\(Verified job\)$/i,'').trim();
+    if (!title || !text(company?.textContent) || !text(place?.textContent)) return null;
+    const age=details.map(n=>text(n.textContent)).find(s=>/^(?:\d+\s*(?:[mhd]|minutes?|hours?|days?)(?: ago)?|just now|today)$/i.test(s));
+    return {provider:'linkedin',url:listing('linkedin','',id),title,company:text(company.textContent),
+      location:text(place.textContent),date:text(card.querySelector('time')?.getAttribute('datetime') || age)};
+  }
   function collect(root, only) {
     const rows = new Map();
     for (const [provider,r] of Object.entries(rules)) {
       if (only && only!==provider) continue;
       for (const card of root.querySelectorAll(r.card)) {
-        if (card.closest('[hidden],[aria-hidden="true"]') || rows.size>=500) continue;
+        if (rows.size>=500) return [...rows.values()];
+        if (card.closest('[hidden],[aria-hidden="true"]') ||
+            /\b(?:no longer accepting applications|job (?:has )?expired|applications closed)\b/i.test(card.textContent)) continue;
+        if (provider==='linkedin') {
+          const result=linkedCard(card);
+          if (result) {rows.set(result.url,result);continue;}
+        }
         const get = s => text(card.querySelector(s)?.textContent);
         const link = card.querySelector(r.job);
-        const fallback = link?.getAttribute(r.id) || card.getAttribute(r.id) || card.getAttribute('data-occludable-job-id') || '';
+        const urn=provider==='linkedin' && card.getAttribute('data-entity-urn')?.match(/^urn:li:jobPosting:(\d{6,18})$/);
+        const fallback = link?.getAttribute(r.id) || card.getAttribute(r.id) || card.getAttribute('data-occludable-job-id') || urn?.[1] || '';
         const url = listing(provider,link?.getAttribute('href'),fallback);
         if (!url || rows.has(url)) continue;
         const title = (text(card.querySelector('a[href*="/jobs/view/"] strong')?.textContent) || get(r.title) || text(link?.textContent)).replace(/(?:\s+with verification|\s*Verified job)$/i,'').trim();
         const company = (text(card.querySelector('[class*="EmployerProfile_compactEmployerName"]')?.textContent) ||
           get(r.employer)).replace(/\s+\d\.\d\s*★?$/,'');
-        if (!title || !company || /\b(?:no longer accepting applications|job (?:has )?expired|applications closed)\b/i.test(card.textContent)) continue;
+        if (!title || !company) continue;
         const date = card.querySelector('time')?.getAttribute('datetime');
         rows.set(url,{provider, title, company, url, location:get(r.place), date:text(date) || get(r.age)});
       }
