@@ -3,7 +3,8 @@ import {states} from './boards.js';
 
 // The public site uses a single fixed service. Local development serves
 // /api/linkedin on the same origin as the preview.
-const endpoint='/api/linkedin';
+const endpoint=['127.0.0.1','localhost','[::1]'].includes(globalThis.location?.hostname)
+  ? '/api/linkedin' : 'https://roleindex-linkedin.onrender.com/api/linkedin';
 function failure(code='unavailable') {
   return Object.assign(new Error('LinkedIn search failed'),{code});
 }
