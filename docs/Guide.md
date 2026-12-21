@@ -13,11 +13,13 @@
 
 ## Connect job boards
 
-**Browser** → [Open RoleIndex](https://realchrishack.github.io/RoleIndex/) → **Search jobs**. Recent listings from [Indeed, Glassdoor and LinkedIn](https://realchrishack.github.io/RoleIndex/#boards) appear automatically when available. No extension or upload required.
+**Browser** → Select **Search jobs** to send your keywords, location and filters to the RoleIndex service. It uses JobSpy to search LinkedIn live for up to 20 public listings. Choose **Refresh sources** or change the work setup, date range or radius to repeat an active search. Saved jobs and excluded companies stay in your browser.
 
-**Mac app** → Leave the three boards checked → **Find jobs**. Temporary search windows open and close on their own. If a board declines the request, RoleIndex tries the shared index and labels those results.
+The first LinkedIn search after a quiet period may take longer while the free hosting service starts up. If LinkedIn returns partial results or is unavailable, try again later or select **LinkedIn** under **Job boards** to search on the site. You can still browse employer listings and the rotating US sample from Indeed and Glassdoor.
 
-**Coverage** → The index samples public results across US locations every four hours. Entries expire 72 hours after collection. Select a board’s count to see matches, or its name to check the full search on that site. Some listings have no posting date.
+**Mac app** → Leave **Indeed, Glassdoor & LinkedIn** checked → **Find jobs**. The app searches all three sites directly. It opens and closes temporary windows for Indeed and Glassdoor. If a site is unavailable, the app can show recent listings from the shared sample for any of the three boards.
+
+**Coverage** → Select a board’s count to see matches or its name to search on that site. RoleIndex samples US locations every four hours. Listings leave the sample 72 hours after collection. Check the job posting for its publication date.
 
 [Optional imports, extra searches and privacy](Reference.md#job-board-results)
 
