@@ -1,5 +1,5 @@
-import {names, queries, collect, primaryJob, exchange, boardName, jobDate} from './primary.js';
-import {boards, normal, cityIndex, areaFor, suggestions, scan, search, publicURL, description, DAY} from './search.js';
+import {names, queries, collect, primaryJob, exchange, boardName, jobDate} from './primary.js?v=0.4.0';
+import {boards, normal, cityIndex, areaFor, suggestions, scan, search, publicURL, description, DAY} from './search.js?v=0.4.0';
 import {states} from './boards.js';
 
 const $ = id => document.getElementById(id);
@@ -171,7 +171,7 @@ function openBoards() {
     a.className='secondary';
     links.append(a);
   }
-  const intro=el('p','','Use your current title and location on each site. Only readable job cards join your results. A site may ask you to sign in.');
+  const intro=el('p','','Add job cards to your results for free. No API key needed. Each board may ask you to sign in.');
   const status=el('div');status.id='cardStatus';
   const options=el('div','boardLinks');
   const run=button('solid','Search all three',()=>{});run.id='boardRun';
@@ -205,9 +205,9 @@ function openBoards() {
   const clear=button('link','Clear cards',()=>{cards.clear();manualCards.clear();boardErrors.clear();feedback.textContent='';render();});clear.id='clearCards';
   actions.append(button('secondary','Open HTML',()=>file.click()),download,clear);
   modal('Indeed, Glassdoor & LinkedIn',intro,options,
-    el('p','small',connected()?'Only the requested results tabs are read.':'The free connector reads results in desktop Chrome or Brave. You can also add jobs without installing it.'),
-    status,el('h3','','Add results without the connector'),
-    el('p','','Open a board → Confirm the location → Copy results with links → Paste below. You can also open saved HTML.'),links,paste,file,feedback,actions,
+    el('p','small',connected()?'Only the requested results tabs are read.':'Use the connector to read all three search tabs in Chrome or Brave on desktop.'),
+    status,el('h3','','Add results without installing anything'),
+    el('p','','Open a board → Confirm the location → Copy results with links → Paste below. Or open a saved HTML page.'),links,paste,file,feedback,actions,
     el('p','small','Your filters apply to all cards. Choose Any date to include missing dates. Similar jobs count once. Imported cards stay here until you clear them or reload.'),
     button('solid','Show results',()=>{$('modal').close();render();}));
   showSources();
