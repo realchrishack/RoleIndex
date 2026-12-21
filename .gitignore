@@ -74,3 +74,11 @@
 !/.github/workflows/refresh.yml
 !/tests/test_refresh.py
 !/tests/index.test.mjs
+!/app/linkedin.js
+!/tests/linkedin.test.mjs
+!/service/
+!/service/Dockerfile
+!/service/server.py
+!/service/requirements.txt
+!/service/test_server.py
+!/service/README.md
