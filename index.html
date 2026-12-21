@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#10384b">
 <meta name="description" content="Combine employer listings with Indeed, Glassdoor and LinkedIn jobs, save openings and download a report for free. No account or installation required.">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.ashbyhq.com https://boards-api.greenhouse.io https://raw.githubusercontent.com/realchrishack/RoleIndex/public-index/listings.json; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.ashbyhq.com https://boards-api.greenhouse.io https://roleindex-linkedin.onrender.com/api/linkedin https://raw.githubusercontent.com/realchrishack/RoleIndex/public-index/listings.json; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>RoleIndex · Job search</title>
 <link rel="icon" href="app/RoleIndex.png">
 <link rel="stylesheet" href="app/web.css?v=0.5.0">
-<script type="module" src="app/web.js?v=0.5.0"></script>
+<script type="module" src="app/web.js?v=0.6.0"></script>
 </head>
 <body>
 <header>
@@ -30,10 +30,10 @@
  <section id="searchArea" aria-label="Search">
   <div class="sky"><div class="wrap">
    <h1>Find your next role<span>.</span></h1>
-   <p>Search 49 employers and recent listings<br class="mobileOnly"> from 3 job boards for free.</p>
+   <p>Search LinkedIn, 49 employers and recent<br class="mobileOnly"> Indeed and Glassdoor listings for free.</p>
   </div></div>
   <div class="wrap dock">
-   <form id="filters" autocomplete="off">
+   <form id="filters" autocomplete="off" aria-describedby="boardHint">
     <div class="bar">
      <label class="query"><i data-icon="case"></i><input type="search" id="title" aria-label="Job title or keywords" placeholder="Job title or keywords" maxlength="160"></label>
      <div class="location">
@@ -59,7 +59,7 @@
     <section class="boardBar" aria-label="Job boards">
      <div class="boardHead">
       <h2>Job boards</h2>
-      <span class="small" id="boardHint">A sample of recent US jobs rotates by location. Select a board name for a live search.</span>
+      <span class="small" id="boardHint">Live search sends your title, location and filters to LinkedIn through RoleIndex.</span>
       <button type="button" class="link" id="manageBoards">More options <i data-icon="right"></i></button>
      </div>
      <div id="boardTiles"></div>

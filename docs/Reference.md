@@ -4,9 +4,9 @@
 
 ## Open RoleIndex
 
-[Open the web app](https://realchrishack.github.io/RoleIndex/) for a search without setup. Your browser requests the 49 public employer feeds directly from Ashby and Greenhouse and may request details when you open a listing. These services and the host receive normal web requests. Filters run locally. Bookmarks stay in this browser. Downloaded HTML reports include links, your search criteria and board coverage.
+[Open the web app](https://realchrishack.github.io/RoleIndex/) to browse 49 employer feeds and a rotating US sample from Indeed and Glassdoor. Your browser requests the feeds directly from Ashby and Greenhouse and may request details when you open a listing. The app can reuse these feeds and the sample for five minutes. Select **Search jobs** to start a [live LinkedIn search](#job-board-results).
 
-Web searches reuse results for up to five minutes. Refresh to check again. A work setup filter requires evidence of that setup. If you see few matches, clear the location or choose **Any date**. A US city radius uses straight-line distances. The desktop app adds custom boards, extra location checks and a local report history.
+If you see few matches, clear the location or choose **Any date**. A US city radius uses straight-line distances. Downloaded HTML reports include links, your search criteria and board coverage. The desktop app adds custom boards, extra location checks and a local report history.
 
 The standalone Apple silicon app includes Python. Unzip and move RoleIndex into Applications. This build has an ad hoc signature and no Apple notarization. Use the browser version if macOS blocks it.
 
@@ -138,7 +138,9 @@ Review your records first. The helper remembers its own send attempts during thi
 
 To remove the extension, open **Manage extensions**, find **RoleIndex** and choose **Remove**. You can still run Python.
 
-Python requests public feeds from [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) and [Greenhouse](https://developers.greenhouse.io/job-board.html). Services receive normal request information such as your network address and the board being requested. Local filters and history stay on your device. The desktop board option also sends the title and location to Indeed, Glassdoor and LinkedIn. Keep private reports, board lists, imports, résumés, passwords and sign-in links out of public folders. Share the original clean download.
+Both apps request public feeds from [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) and [Greenhouse](https://developers.greenhouse.io/job-board.html). Sites and hosting providers receive normal request information such as your network address. The web app sends [LinkedIn search criteria](#job-board-results) through the RoleIndex service. With job boards enabled, the desktop app sends your title and location directly to Indeed, Glassdoor and LinkedIn. Its filters and report history stay on your device.
+
+Keep private reports, board lists, imports, résumés, passwords and sign-in links out of public folders. Share the original clean download.
 
 ## Optional AI instructions
 
@@ -158,11 +160,15 @@ The isolated inputs under tests exercise logic only. They never supply search re
 
 ## Job board results
 
-The web app combines 49 live employer feeds with a [shared public index](https://github.com/realchrishack/RoleIndex/blob/public-index/listings.json). Your browser requests one file without sending your search terms. Filters run on your device.
+**LinkedIn on the web** → **Search jobs** and **Refresh sources** send your keywords, location, work setup, date range and city radius to the RoleIndex service. It uses [JobSpy](https://github.com/speedyapply/JobSpy) to search public LinkedIn listings. A blank location defaults to the United States for LinkedIn. The service returns up to 20 listings before your browser filters and groups them. A job’s work setup may come from the LinkedIn search filter. Confirm it on the original posting.
 
-**Index refresh** → A [scheduled task](../.github/workflows/refresh.yml) runs every four hours. It rotates through US states, DC and Puerto Rico and checks the first public result page for each selected area. It keeps only the board, title, employer, location, posting date if available, listing link and observation time. It stops querying a board on refusal. Schedules can be delayed and sites can block access. Older results retain their original observation times and drop from view after 72 hours. Time since collection is different from job age.
+Changing the work setup, date range or radius repeats an active search. Editing the title or location clears the live results until you search again. The service does not save queries or results. Bookmarks, company exclusions and imported listings stay in your browser.
 
-**Mac** → With the three boards checked, the packaged app sends the title and location directly to their search pages. Indeed and Glassdoor use temporary, read-only WebKit windows with separate storage. Glassdoor searches the state when a US state code is available. RoleIndex applies your city or radius locally. LinkedIn can return up to two additional guest pages. Results are partial. A board that cannot be reached can show a dated sample from the shared index. Source builds without the native component try regular web requests.
+**LinkedIn status** → The free hosting service can take time to start after a period of inactivity. Check **Job boards** for **Live**, **Partial results**, **Rate limited**, **Timed out** or **Unavailable**. If the search fails, try again later or select **LinkedIn** to search there. Other sources and your imports remain available.
+
+**Indeed and Glassdoor on the web** → Your browser downloads a [shared public index](https://github.com/realchrishack/RoleIndex/blob/public-index/listings.json) without sending your search terms. The web app uses only the Indeed and Glassdoor listings from this file. A [scheduled task](../.github/workflows/refresh.yml) checks the first public results page for a rotating selection of US states, DC and Puerto Rico every four hours. Updates can be delayed or blocked. Listings expire from the sample 72 hours after collection. Check the posting date separately.
+
+**Mac** → With **Indeed, Glassdoor & LinkedIn** checked, the packaged app sends your title and location directly to each board. Indeed and Glassdoor use temporary, read-only WebKit windows with separate storage. Glassdoor searches the state when a US state code is available. RoleIndex applies your city or radius locally. LinkedIn can return up to two additional guest pages. If a board is unavailable, the Mac app can show listings from the shared index for any of the three boards. Look for **index** and a timestamp in the report. Source builds without the native component try regular web requests.
 
 **Optional extra results** → **More options** on the website lets you paste cards or open files. In the Mac app use **Import (optional)**. For the optional [Chrome or Brave connector](https://github.com/realchrishack/RoleIndex/releases/download/v0.5.0/RoleIndex-Boards-0.5.0.zip), extract the ZIP → **Manage extensions** → **Developer mode** → **Load unpacked** → Select the folder. Reload RoleIndex to choose when to open and read results tabs. The connector keeps tab IDs in session storage. It is separate from the application helper.
 
@@ -171,12 +177,12 @@ The web app combines 49 live employer feeds with a [shared public index](https:/
 - **Dates** can be missing. The browser starts on **Any date**. A time filter requires dates. Desktop flags uncertain dates for review. Saved HTML with relative ages cannot establish a posting date.
 - **Coverage** depends on the cards loaded. Confirm each board's location and check the original posting. Imported cards stay in memory until cleared or the app closes. Keep downloaded pages, exports and reports private.
 
-The LinkedIn guest search follows the [JobSpy public search workflow](https://github.com/speedyapply/JobSpy/blob/c1be997b61d6acefec8328f5f56c968ceef7e28a/jobspy/linkedin/__init__.py). RoleIndex also reads JobSpy CSV and JSON exports with up to 3,000 jobs per file. Only individual links to the three boards with a title and employer qualify. No JobSpy installation is required.
+The desktop LinkedIn search follows the [JobSpy public search workflow](https://github.com/speedyapply/JobSpy/blob/c1be997b61d6acefec8328f5f56c968ceef7e28a/jobspy/linkedin/__init__.py). RoleIndex also reads JobSpy CSV and JSON exports with up to 3,000 jobs per file. Only individual links to the three boards with a title and employer qualify. No JobSpy installation is required.
 
 ## Remote searches
 
 Select Entire state and Remote to see state listings alongside a separate group of national and worldwide leads. Review the lettered state lists, travel, office visits and training in each posting. A title search still looks at titles. Enter multiple phrases separated by commas to cover related work. A state name in a pay disclosure does not establish eligibility.
 
-The default Remote-only scan also reads the [Remotive public feed](https://remotive.com). The feed has a 24-hour delay and a local cache of up to six hours in `~/.live-job-scan/remotive.json`. Only public listings go in this cache. Click a Remotive job link to check the full listing. Remotive dates are board dates. Explicit command-line `--board` selections and `--web-only` skip Remotive. All filtering still happens locally.
+The default Remote-only scan also reads the [Remotive public feed](https://remotive.com). The feed has a 24-hour delay and a local cache of up to six hours in `~/.live-job-scan/remotive.json`. Only public listings go in this cache. Click a Remotive job link to check the full listing. Remotive dates are board dates. Explicit command-line `--board` selections and `--web-only` skip Remotive. The desktop app filters Remotive listings locally.
 
 This is a search of participating sources. The Fortune 500 suggestions are exclusions only. Check individual sources for outages and missing dates.

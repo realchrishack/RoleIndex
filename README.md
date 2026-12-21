@@ -2,7 +2,7 @@
 <h1 align="center"><img src="app/RoleIndex.png" alt="" width="96" height="96"><br>RoleIndex</h1>
 
 <p align="center">
-  <strong>Search 49 employer boards alongside recent Indeed, Glassdoor and LinkedIn listings.</strong><br>
+  <strong>Search LinkedIn and 49 employer boards alongside recent Indeed and Glassdoor listings.</strong><br>
   Compare openings in one list. Free, with no RoleIndex account or subscription.<br><br>
   <strong><a href="https://realchrishack.github.io/RoleIndex/">Open RoleIndex in your browser →</a></strong>
 </p>
@@ -23,7 +23,11 @@ The Mac app includes Python. Apple hasn’t notarized it, so macOS may block it.
 2. Select a job → **View job** to read the original posting.
 3. **Download report** in your browser or **Open report** on desktop.
 
-[Board coverage](https://realchrishack.github.io/RoleIndex/#boards) shows which sources reported. The web app automatically includes a rotating US sample from the three job boards. The Mac app also requests live results. Coverage varies. Duplicates count once.
+**Web** → For each live LinkedIn search, your browser sends your keywords, location and search filters to the RoleIndex service. It returns up to 20 LinkedIn listings. The web app also includes a rotating US sample from Indeed and Glassdoor.
+
+**Mac** → The app searches all three boards directly. If a board is unavailable, the app can show a dated sample from that board.
+
+Check [Board coverage](https://realchrishack.github.io/RoleIndex/#boards) to see which sources responded. Results can be incomplete. Duplicates count once.
 
 [Setup and help](docs/Guide.md) · [Search coverage](docs/Guide.md#search-coverage) · [Downloads and checksums](https://github.com/realchrishack/RoleIndex/releases/latest)
 

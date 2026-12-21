@@ -1,5 +1,6 @@
 import {names, queries, collect, primaryJob, exchange, boardName, jobDate, onSource, coverageRows,
-  jobSpyRows, fetchIndex, combineCards, cardId} from './primary.js?v=0.5.0';
+  jobSpyRows, fetchIndex, combineCards, cardId, linkedInSearch} from './primary.js?v=0.6.0';
+import {fetchLinkedIn} from './linkedin.js?v=0.6.0';
 import {boards, normal, cityIndex, areaFor, suggestions, scan, search, publicURL, description, DAY} from './search.js?v=0.5.0';
 import {states} from './boards.js';
 
@@ -94,6 +95,14 @@ const cards = new Map(), boardErrors = new Map(), manualCards = new Set();
 const connected = () => document.documentElement.dataset.roleindexBoards==='ready';
 let reading=false, readTimer, opened=false;
 let indexCards=new Map(), indexStatus='Checking…', boardRows=[];
+const linkedin=linkedInSearch(fetchLinkedIn,()=>render({preserve:true}));
+const liveNotes={
+  pending:'Searching LinkedIn… The first search can take a minute.',
+  partial:'LinkedIn returned partial results. Select LinkedIn to check more jobs.',
+  rate_limited:'LinkedIn limited this search. Try again later or select LinkedIn to search there.',
+  timeout:'LinkedIn timed out. Try again or select LinkedIn to search there.',
+  unavailable:'LinkedIn is unavailable. Try again or select LinkedIn to search there.'
+};
 const boardTotal = () => directory.filter(r=>r.board && r.total!==null).length;
 let directory=[], scope='', allMatches=[];
 const currentQuery=()=>queries($('title').value.trim(),$('location').value.trim());
@@ -144,13 +153,16 @@ function showSources() {
     action.title=sourceText(row);
     action.setAttribute('aria-label',row.name+' · '+action.textContent);
     action.classList.toggle('reported',row.total!==null);
-    stamp.textContent=row.updated?'Updated '+age(row.updated).toLowerCase():row.total!==null?'Added here':'';
+    if (row.key==='linkedin') {
+      stamp.textContent=row.updated?row.status+' · '+age(row.updated).toLowerCase():row.total!==null?'Added here':'';
+    } else stamp.textContent=row.updated?'Updated '+age(row.updated).toLowerCase():row.total!==null?'Added here':'';
     stamp.title=row.updated?new Date(row.updated).toLocaleString():'';
     stamp.hidden=!stamp.textContent;
   }
   const missing=filters.days && boardRows.some(j=>j.date===null);
-  $('boardSummary').textContent=reading ? 'Reading the three search tabs…' :
-    [indexStatus==='Unavailable'?'Recent board listings are unavailable. Refresh to try again.':'',
+  $('boardSummary').textContent=[liveNotes[linkedin.state.phase],
+     reading?'Reading the three search tabs…':'',
+     indexStatus==='Unavailable'?'Recent Indeed and Glassdoor listings are unavailable. Refresh to try again.':'',
      cards.size?format(cards.size)+' listings added in this tab.':'',
      missing?'Some listings have no date.':'',
      boardErrors.size?'Check the flagged tabs and read them again.':''].filter(Boolean).join(' ');
@@ -214,7 +226,7 @@ function openCoverage(boardsOnly=false) {
   const list=el('div');list.id='sourceList';
   const retry=button('secondary','Retry unavailable employers',()=>{$('modal').close();load(true);});retry.id='retrySources';
   modal('Board coverage',kinds,entry,
-    el('p','small','Select a count to see matches. The three job boards show a rotating sample of US listings. Jobs on several boards count once.'),
+    el('p','small','Select a count to see matches. Each search checks up to 20 live LinkedIn listings. Indeed and Glassdoor show a rotating sample of US listings. Jobs on several boards count once.'),
     retry,list);
   drawCoverage();
   $('modal').scrollTop=0;
@@ -227,7 +239,15 @@ $('modal').addEventListener('close',()=>{
 });
 addEventListener('hashchange',routeCoverage);
 $('clearScope').onclick=()=>chooseSource('');
-$('filters').addEventListener('input',updateBoardLinks);
+$('filters').addEventListener('input',event=>{
+  updateBoardLinks();
+  if (['title','location'].includes(event.target.id) && linkedin.state.phase!=='idle') {
+    // Typing invalidates the last search without sending any keystrokes.
+    linkedin.clear();
+    if (scope==='linkedin') scope='';
+    render({preserve:true});
+  }
+});
 
 function mergeCards(rows,live,manual=false) {
   let valid=0;
@@ -282,10 +302,10 @@ function openBoards() {
     a.className='secondary';
     links.append(a);
   }
-  const intro=el('p','','Recent US listings load automatically. To add more, open a board → Copy results with links → Paste below.');
+  const intro=el('p','','Choose Search jobs for live LinkedIn results. To add more, open a board → Copy results with links → Paste below.');
   const status=el('div');status.id='cardStatus';
   const options=el('div','boardLinks');
-  const run=button('solid','Search all three',()=>apply());run.id='boardRun';
+  const run=button('solid','Search all three',()=>apply('search'));run.id='boardRun';
   const retry=button('secondary','Read tabs again',()=>{});retry.id='boardRetry';
   if (connected()) {
     const toggle=el('label','check','Open all three boards in new tabs when I search');
@@ -295,7 +315,7 @@ function openBoards() {
     optIn.onchange=()=>{$('includeBoards').checked=optIn.checked;showSources();};
     toggle.prepend(optIn);
     options.append(run,retry,toggle);
-    intro.textContent='Recent US listings load automatically. For more jobs, open three tabs with your search. Sign in or scroll there if needed → Read tabs again.';
+    intro.textContent='For more jobs, open three tabs with your search. Sign in or scroll there if needed → Read tabs again.';
   } else {
     const zip=external('https://github.com/realchrishack/RoleIndex/releases/download/v0.5.0/RoleIndex-Boards-0.5.0.zip','Get the connector');
     const guide=external('https://github.com/realchrishack/RoleIndex/blob/main/docs/Guide.md#connect-job-boards','Setup guide');
@@ -347,7 +367,7 @@ document.addEventListener('paste',e=>{
   if (!html || !/(indeed\.com|glassdoor\.com|linkedin\.com|job-card-component-ref-)/i.test(html)) return;
   e.preventDefault();openBoards();addHTML(html,true);
 });
-$('showUndated').onclick=()=>{$('days').value='0';apply();};
+$('showUndated').onclick=()=>{$('days').value='0';apply('filter');};
 document.addEventListener('roleindex-boards',event=>{
   const {phase,results,read}=event.detail||{};
   if(phase==='ready') {showSources();return;}
@@ -537,11 +557,13 @@ function setNotice(message) {
 function render({preserve = false} = {}) {
   const old = selection;
   if (!savedView) {
-    const {rows,updated}=combineCards(indexCards,cards);
+    const {rows,updated}=combineCards(indexCards,cards,Date.now(),linkedin.state);
     boardRows=rows;
     allMatches=search(records.concat(rows),filters,searchArea);
-    directory=coverageRows(boards,sources,rows,allMatches,boardErrors,reading,{updated,status:indexStatus});
+    directory=coverageRows(boards,sources,rows,allMatches,boardErrors,reading,{updated,status:indexStatus,linkedin:linkedin.state});
   }
+  if (scope==='linkedin' && !savedView && !linkedin.state.updated && linkedin.state.phase!=='pending' &&
+      !boardRows.some(job=>job.provider==='linkedin')) scope='';
   const selectedSource=directory.find(r=>r.key===scope);
   $('sourceScope').hidden=savedView || !selectedSource;
   if(selectedSource) $('clearScope').replaceChildren('Showing '+selectedSource.name+' · All sources',icon('x'));
@@ -549,16 +571,18 @@ function render({preserve = false} = {}) {
     ? a.company.localeCompare(b.company) : (b.date||0)-(a.date||0)) : scope ? allMatches.filter(j=>onSource(j,scope)) : allMatches;
   showSources();
   selection = (preserve || savedView) && visible.some(j=>j.url===old?.url) ? visible.find(j=>j.url===old.url) : visible[0] || null;
-  const progress = !savedView && (scanning || reading);
+  const progress = !savedView && (scanning || reading || linkedin.state.phase==='pending');
   const failed = [...sources.values()].filter(s=>s.error).length;
+  const unavailable = !!liveNotes[linkedin.state.phase] && linkedin.state.phase!=='pending';
+  const incomplete = !savedView && unavailable && !scope && !visible.length;
   const outage = !progress && !savedView && failed === boards.length && !boardRows.length;
   $('heading').textContent = savedView ? 'Saved jobs' : progress && !visible.length ? 'Finding jobs…' :
-    outage ? 'Job openings' : format(visible.length)+' '+(visible.length === 1 ? 'job' : 'jobs')+' found';
+    outage ? 'Job openings' : incomplete ? 'Results incomplete' : format(visible.length)+' '+(visible.length === 1 ? 'job' : 'jobs')+' found';
   $('report').disabled = !visible.length || progress;
   $('more').hidden = limit >= visible.length;
   $('refresh').disabled = scanning;
   $('refresh').hidden = savedView;
-  $('coverage').classList.toggle('warn',!!failed || indexStatus==='Unavailable');
+  $('coverage').classList.toggle('warn',!!failed || indexStatus==='Unavailable' || unavailable);
   const reporting=sources.size-failed+boardTotal();
   $('boardCount').textContent=format(reporting)+' of '+directory.length+' sources reporting';
   setNotice(savedView ? 'Saved on this browser. Open the original posting to confirm it’s still available.'
@@ -569,9 +593,10 @@ function render({preserve = false} = {}) {
     const empty = el('div','empty');
     if (savedView) empty.append(el('strong','','No saved jobs yet'),'Use the bookmark beside a job to save it here.',button('secondary','Find jobs',()=>view(false)));
     else if (progress) empty.append(el('strong','','Checking job boards…'),'Results appear here as boards respond.');
-    else if (outage) empty.append(el('strong','','Search unavailable'),button('secondary','Try again',()=>load()));
+    else if (outage) empty.append(el('strong','','Search unavailable'),button('secondary','Try again',()=>apply('refresh')));
+    else if (incomplete) empty.append(el('strong','','No matches in the results received'),liveNotes[linkedin.state.phase]);
     else if (filters.days && boardRows.some(row=>row.date===null))
-      empty.append(el('strong','','No matches with these filters'),'Some cards have no posting date.',button('secondary','Include undated jobs',()=>{$('days').value='0';apply();}));
+      empty.append(el('strong','','No matches with these filters'),'Some cards have no posting date.',button('secondary','Include undated jobs',()=>{$('days').value='0';apply('filter');}));
     else empty.append(el('strong','','No matching jobs'), 'Try a broader title or a longer time window.',button('secondary','Clear filters',reset));
     content.append(empty);
   } else for (const job of visible.slice(0,limit)) content.append(card(job));
@@ -638,15 +663,24 @@ function updateFilters() {
   $('employers').querySelector('span').textContent=filters.skip.length ? filters.skip.length+' excluded' : 'Exclude companies';
   showArea();
 }
-function apply(refresh = false) {
+function apply(action='local') {
   hideOptions();
+  const previous=filters;
   filters = {...filters,title:$('title').value.trim(),location:$('location').value.trim(),days:+$('days').value,
     mode:$('mode').value, radius:+$('radius').value};
   searchArea=region();
   updateFilters();
   limit=30;
-  if (refresh) scope='';
-  if (refresh && !scanning && (Date.now()-completedAt > 300000 || !records.length)) load();
+  const submitted=action==='search' || action==='refresh';
+  const sameTerms=filters.title===previous.title && filters.location===previous.location;
+  if (submitted) scope='';
+  if (submitted || (action==='filter' && sameTerms && linkedin.state.phase!=='idle')) {
+    linkedin.run(filters,searchArea.city);
+  } else if (!sameTerms || action==='reset') {
+    linkedin.clear();
+    if (scope==='linkedin') scope='';
+  }
+  if (action==='refresh' || (submitted && !scanning && (Date.now()-completedAt > 300000 || !records.length))) load();
   else render();
 }
 function reset() {
@@ -654,7 +688,7 @@ function reset() {
   $('radius').value='25'; $('days').value='0';scope='';
   filters.sort=$('sort').value='date';
   filters.skip=[];
-  apply();
+  apply('reset');
 }
 function view(showSaved) {
   if (history.state?.detail) history.replaceState(null,'',location.pathname);
@@ -669,10 +703,10 @@ function view(showSaved) {
 }
 $('saved').onclick=()=>view(true);
 $('browse').onclick=()=>view(false);
-$('refresh').onclick=()=>load();
-$('filters').onsubmit=e=>{e.preventDefault();apply(true);document.activeElement.blur();};
+$('refresh').onclick=()=>apply('refresh');
+$('filters').onsubmit=e=>{e.preventDefault();apply('search');document.activeElement.blur();};
 $('filters').onreset=e=>{e.preventDefault();reset();};
-$('mode').onchange=$('days').onchange=$('radius').onchange=()=>apply();
+$('mode').onchange=$('days').onchange=$('radius').onchange=()=>apply('filter');
 $('sort').onchange=()=>{filters.sort=$('sort').value;limit=30;render();};
 $('report').setAttribute('aria-label','Download report');
 $('report').title='Download report';
@@ -749,11 +783,11 @@ $('about').onclick=()=>{
     el('h3','','1. Choose a role and place'),
     el('p','','Enter a title or separate several titles with commas. Choose a US city for a radius or a state for statewide results. Leave both fields blank to browse all roles.'),
     el('h3','','2. Compare openings'),
-    el('p','','RoleIndex checks 49 employer feeds and loads a sample of Indeed, Glassdoor and LinkedIn jobs automatically. The sample rotates across US locations and includes listings seen in the past 72 hours. Your search filters these listings on your device.'),
-    el('p','','Select a count to see matches. Similar listings count once. Choose Any date to include undated jobs. For a live search, select a board name. Only boards you open receive your search terms.'),
+    el('p','','When you search, RoleIndex sends the job title, location and search filters to LinkedIn. Refresh or change the work setup, date or radius to run a new search. Saved jobs and excluded companies stay in your browser.'),
+    el('p','','RoleIndex also checks 49 employers and includes a rotating US sample from Indeed and Glassdoor, seen within 72 hours. Select a count to see matches or a board name to search there. Duplicates count once.'),
     el('h3','','3. Save or apply'),
     el('p','','Bookmark jobs in this browser or download a report. Open the employer’s site to apply. RoleIndex never sends an application.'),
-    el('p','small','Refresh to fetch the latest boards. During a visit, searches reuse results for up to five minutes. Opening a job can request its description. Employers and hosting services can see normal web requests.'),
+    el('p','small','LinkedIn returns up to 20 listings per search. After a break, the first search can take about a minute. Employer feeds and the US sample can be reused for five minutes. Opening a job can request its description. Employers and hosting services can see normal web requests.'),
     external('https://github.com/realchrishack/RoleIndex','View on GitHub'));
 };
 $('report').onclick=()=>{
@@ -774,7 +808,8 @@ $('report').onclick=()=>{
   if(!savedView){
     const stats=el('details'), failed=[...sources.values()].filter(s=>s.error);
     stats.append(el('summary','',(boards.length-failed.length)+' of '+boards.length+' employers responded · '+boardTotal()+' of 3 boards reporting · '+format(records.length+boardRows.length)+' listings before filters'));
-    stats.append(el('p','','The three job boards include a rotating sample of US listings seen within 72 hours. Updates are relative to the time of this report.'));
+    const linkedRow=directory.find(row=>row.key==='linkedin');
+    stats.append(el('p','',sourceText(linkedRow)),el('p','','Indeed and Glassdoor include a rotating US sample seen within 72 hours. Updates are relative to the time of this report.'));
     if (cards.size) stats.append(el('p','',format(cards.size)+' listings added in this tab before deduplication.'));
     const ul=el('ul');
     for(const row of directory) ul.append(el('li','',sourceText(row)));
