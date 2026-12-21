@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseIndex,fetchIndex,combineCards,primaryJob,cardId,coverageRows,onSource} from '../app/primary.js';
+import {parseIndex,fetchIndex,combineCards,primaryJob,cardId,coverageRows,onSource,linkedInSearch} from '../app/primary.js';
 import {areaFor,search} from '../app/search.js';
 
 const now=Date.parse('2026-12-20T10:00:00Z'), hour=3600000;
@@ -86,4 +86,92 @@ test('rejects outages and oversized responses with or without a declared length'
   t.mock.method(globalThis,'fetch',async()=>payloads.shift());
   for (const reason of [/unavailable/,/unavailable/,/too large/])
     await assert.rejects(fetchIndex(new AbortController().signal),reason);
+});
+
+const submitted={title:'Engineer',location:'Dallas, TX',radius:25,days:7,mode:'Hybrid',skip:['Private'],sort:'date'};
+const liveJob=primaryJob({...linked,title:'Engineer',workplace:'Hybrid'},now);
+function liveCoverage(linkedin,additions=new Map()) {
+  const {rows,updated}=combineCards(indexOf([indeed,glass,linked]),additions,now,linkedin);
+  const hits=search(rows,{title:'Engineer',skip:[],days:0},areaFor('Texas',0),now);
+  const coverage=coverageRows([],new Map(),rows,hits,new Map(),false,{updated,linkedin});
+  return {rows,updated,board:coverage.find(row=>row.key==='linkedin')};
+}
+
+test('no LinkedIn sample appears before a search, during a request or on a live failure',async()=>{
+  for (const [code,label] of [['timeout','Timed out'],['rate_limited','Rate limited'],['other','Unavailable']]) {
+    const client=linkedInSearch(async()=>{throw Object.assign(new Error('hidden'),{code});},()=>{});
+    assert.equal(liveCoverage(client.state).board.status,'Search to load');
+    assert.equal(liveCoverage(client.state).rows.length,2);
+    const request=client.run(submitted,true);
+    assert.equal(liveCoverage(client.state).board.status,'Searching…');
+    assert.equal(liveCoverage(client.state).board.total,null);
+    await request;
+    const {rows,board,updated}=liveCoverage(client.state);
+    assert.equal(board.status,label);
+    assert.equal(board.total,null);
+    assert.equal(updated.has('linkedin'),false);
+    assert.deepEqual(rows.map(j=>j.provider),['indeed','glassdoor']);
+  }
+});
+
+test('each search issues a fresh query and only sends relevant filter fields',async()=>{
+  const calls=[];
+  const client=linkedInSearch(async query=>{calls.push(query);return {jobs:[],partial:false};},()=>{});
+  assert.equal(calls.length,0);
+  await client.run(submitted,true);
+  await client.run(submitted,true);
+  await client.run({...submitted,radius:0},true);
+  await client.run({...submitted,location:'Texas'},false);
+  assert.equal(calls.length,4);
+  assert.deepEqual(calls[0],{title:'Engineer',location:'Dallas, TX',radius:25,days:7,mode:'Hybrid'});
+  assert.deepEqual(calls[0],calls[1]);
+  assert.equal(calls[2].radius,0);
+  assert.equal(calls[3].radius,null);
+  const {board,rows}=liveCoverage(client.state);
+  assert.equal(board.total,0);
+  assert.equal(board.status,'Live');
+  assert.ok(board.updated);
+  assert.equal(rows.length,2);
+});
+
+test('late replies and errors cannot overwrite a newer search or reset',async()=>{
+  const requests=[];
+  let updates=0;
+  const client=linkedInSearch((query,signal)=>new Promise((resolve,reject)=>{
+    requests.push({signal,resolve,reject});
+  }),()=>updates++);
+  const old=client.run(submitted,true);
+  const current=client.run({...submitted,title:'Designer'},true);
+  assert.equal(requests[0].signal.aborted,true);
+  requests[1].resolve({jobs:[],partial:false});
+  await current;
+  requests[0].resolve({jobs:[liveJob],partial:false});
+  await old;
+  assert.equal(client.state.phase,'live');
+  assert.equal(client.state.jobs.length,0);
+  const third=client.run(submitted,true);
+  client.clear();
+  assert.equal(requests[2].signal.aborted,true);
+  requests[2].reject(new Error('late'));
+  await third;
+  assert.equal(client.state.phase,'idle');
+  assert.equal(updates,1);
+});
+
+test('partial live pages count distinct jobs, keep local additions and distinguish missing data',async()=>{
+  const client=linkedInSearch(async()=>({jobs:[liveJob,liveJob],partial:true}),()=>{});
+  await client.run(submitted,true);
+  const {board,rows}=liveCoverage(client.state);
+  assert.equal(board.status,'Partial results');
+  assert.equal(board.total,1);
+  assert.equal(board.matches,1);
+  assert.equal(rows.length,3);
+  const manual={...liveJob,title:'Local engineer'};
+  const additions=new Map([[cardId(manual),manual]]);
+  assert.deepEqual(liveCoverage(client.state,additions).rows.filter(j=>j.provider==='linkedin'),[manual]);
+  client.clear();
+  assert.deepEqual(liveCoverage(client.state,additions).rows.filter(j=>j.provider==='linkedin'),[manual]);
+  const incomplete=linkedInSearch(async()=>({jobs:[],partial:true}),()=>{});
+  await incomplete.run(submitted,true);
+  assert.equal(liveCoverage(incomplete.state).board.total,null);
 });
