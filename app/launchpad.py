@@ -121,9 +121,9 @@ def area_worker(requests, events):
             events.put(("area", revision, {"warning": "Unable to load nearby cities."}, []))
 
 
-def search_worker(params, events, state=""):
+def search_worker(params, events, state="", include_boards=False, cards=()):
     try:
-        result = engine.search(*params, state=state,
+        result = engine.search(*params, state=state, include_boards=include_boards, cards=cards,
                                progress=lambda msg: events.put(("progress", msg)))
         events.put(("done", result))
     except (ValueError, OSError) as exc:
@@ -300,7 +300,7 @@ class Launchpad:
     def search_form(self):
         label(self.form, "Find your next role", 30, NAVY, True).pack(fill="x")
         count = sum(len(boards) for boards in engine.scan.BOARDS.values())
-        label(self.form, f"Search {count} employer boards plus any you add. Remote searches also check Remotive.",
+        label(self.form, f"Search {count} employer boards. Add results from Indeed, Glassdoor and LinkedIn below.",
               15, MUTED).pack(fill="x", pady=(5, 18))
         cards = tk.Frame(self.form, bg=BG)
         cards.pack(fill="both", expand=True)
@@ -394,11 +394,53 @@ class Launchpad:
               12, MUTED, wrap=245).pack(fill="x", pady=(5, 0))
         self.state_note = label(right, "Select Remote to also see US remote jobs that need a state eligibility check.",
                                 12, MUTED, wrap=245)
+        self.board_cards = {}
+        self.include_boards = tk.BooleanVar(value=True)
+        theme = ttk.Style(self.root)
+        theme.configure("Board.TCheckbutton", font=font(13, True), background=WHITE, foreground=INK)
+        check = ttk.Checkbutton(right, text="Indeed, Glassdoor & LinkedIn", variable=self.include_boards,
+                                style="Board.TCheckbutton")
+        check.pack(anchor="w", pady=(12, 3))
+        label(right, "Send title and location for a first page of jobs. If blocked, add results from your browser.",
+              12, MUTED, wrap=245).pack(fill="x", pady=(0, 6))
+        controls = tk.Frame(right, bg=WHITE)
+        controls.pack(fill="x")
+        self.import_button = button(controls, "Add results", self.add_cards)
+        self.import_button.pack(side="left")
+        self.clear_button = button(controls, "Clear", self.clear_cards)
+        self.inputs.extend([check, self.import_button, self.clear_button])
         self.suggesting = False
         self.scope.trace_add("write", self.change_scope)
         for var in (self.place, self.miles, self.extra, self.state_name):
             var.trace_add("write", self.preview)
         self.city.bind("<Return>", self.enter_city)
+
+    def add_cards(self):
+        paths = filedialog.askopenfilenames(title="Choose a saved results page or RoleIndex board export",
+                filetypes=[("Board results", "*.html *.htm *.json"), ("All files", "*")])
+        if not paths:
+            return
+        failed = 0
+        for path in paths:
+            try:
+                rows = engine.primary.load_file(Path(path))
+                if not rows:
+                    failed += 1
+                for row in rows:
+                    self.board_cards[row["url"]] = row
+            except (OSError, ValueError, RecursionError):
+                failed += 1
+        if failed:
+            messagebox.showwarning("No readable jobs", f"Could not read {failed} file(s). Choose a saved search results page "
+                "from Indeed, Glassdoor or LinkedIn, or use Export for desktop in the RoleIndex web app.")
+        if self.board_cards:
+            self.import_button.configure(text=f"Add results ({len(self.board_cards)})")
+            self.clear_button.pack(side="left", padx=5)
+
+    def clear_cards(self):
+        self.board_cards.clear()
+        self.import_button.configure(text="Add results")
+        self.clear_button.pack_forget()
 
     def change_scope(self, *_):
         statewide = self.scope.get() == "state"
@@ -535,7 +577,7 @@ class Launchpad:
         self.status.configure(text="Preparing your search…", fg=MUTED)
         self.status.pack(fill="x", pady=(6, 0))
         self.root.after_idle(lambda: self.scroll.yview_moveto(1))
-        Thread(target=search_worker, args=(values, self.events, state), daemon=True).start()
+        Thread(target=search_worker, args=(values, self.events, state, self.include_boards.get(), tuple(self.board_cards.values())), daemon=True).start()
 
     def pump(self):
         while True:
@@ -577,6 +619,8 @@ class Launchpad:
         self.criteria.pack(fill="x", pady=(6, 0))
         self.coverage = label(self.results, "", 14, MUTED, wrap=660)
         self.coverage.pack(fill="x", pady=(6, 4))
+        self.board_stats = label(self.results, "", 13, TEAL, wrap=675)
+        self.board_stats.pack(fill="x")
         self.notice = label(self.results, "", 13, ALERT, wrap=680)
         self.notice.pack(fill="x", pady=(0, 7))
         tools = tk.Frame(self.results, bg=BG)
@@ -657,7 +701,8 @@ class Launchpad:
         failed, sources = result["failed"], result["sources"]
         self.coverage.configure(text=breakdown + f'{count-dated:,} for date review    ·    '
                                 f'{result["records"]:,} listings checked    ·    '
-                                f'{sources-failed} of {sources} boards reached')
+                                f'{sources-failed} of {sources} sources read')
+        self.board_stats.configure(text=result.get("board_stats", ""))
         self.notice.configure(text=result.get("warning") or (
             f"{failed} unavailable. Open the report for details." if failed else ""))
         self.view.set("All roles")

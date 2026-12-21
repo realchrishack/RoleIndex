@@ -531,7 +531,7 @@ def listing_id(row):
         m = re.search(r"/jobs/view/(?:[^/]*-)?(\d{6,})/?$", link.path)
         if m:
             return "linkedin:" + m.group(1)
-    for site, key in [("indeed.com","jk"),("glassdoor.com","jl")]:
+    for site, key in [("indeed.com","jk"),("glassdoor.com","jl"),("glassdoor.com","jobListingId")]:
         if (host == site or host.endswith("." + site)) and query.get(key):
             return site.split(".")[0] + ":" + query[key].casefold()
     return row["url"].rstrip("/")
@@ -596,12 +596,20 @@ def date_check(row, now, hours):
     elapsed = (now - checked).total_seconds() / 3600
     if elapsed + age >= hours:
         return "older"
-    if elapsed + age + 1 > hours:
+    if elapsed + age + row.get("age_width", 1) > hours:
         return "recheck boundary"
     return "in window"
 
 
+def board_identity(row):
+    location = re.sub(r"\b(?:united states(?: of america)?|usa)\b|\((?:remote|hybrid|on[ -]?site)\)",
+                      "", row["location"], flags=re.I)
+    return employer_key(row["company"]), norm(row["title"]), norm(location)
+
+
 def group_key(row):
+    if row.get("board_group"):
+        return row["board_group"]
     if row.get("source_group"):
         return ("import", row["source_group"])
     co = norm(row["company"])
@@ -681,7 +689,7 @@ def _archive(data):
 
 def _download():
     deadline = time.monotonic() + 15
-    request = Request(CENSUS_URL, headers={"User-Agent": "RoleIndex/0.3.0"})
+    request = Request(CENSUS_URL, headers={"User-Agent": "RoleIndex/0.4.0"})
     data = bytearray()
     with build_opener(NoRedirect).open(request, timeout=6) as response:
         if response.status != 200 or response.geturl() != CENSUS_URL:
@@ -1386,6 +1394,13 @@ def screen(rows, args, now, history=None, audit=None):
     counts, groups = Counter(), {}
     # Check every copy first so a newer import cannot bypass a closure, hold or exclusion.
     closed, excluded_ids, holds, by_link = set(), set(), {}, {}
+    # A job board may not give the employer's requisition. Associate it with
+    # one matching employer group while keeping separate requisitions distinct.
+    board_targets = {}
+    if any(r.get("primary") for r in rows):
+        for item in rows:
+            if not item.get("primary") and item["company"] and not item.get("closed"):
+                board_targets.setdefault(board_identity(item), group_key(item))
     for r in rows:
         key = listing_id(r)
         co = norm(r["company"])
@@ -1456,6 +1471,9 @@ def screen(rows, args, now, history=None, audit=None):
             same = {c["req"] for c in copies if c["req"] and norm(c["company"]) == norm(r["company"])}
             if len(same) == 1:
                 r["req"] = next(iter(same))
+        if r.get("primary"):
+            match = board_identity(r)
+            r["board_group"] = board_targets.get(match, ("primary",) + match)
         r["closed"] = key in closed
         r["excluded"] = key in excluded_ids
         r["hold_reason"] = holds.get(key, "")
@@ -1659,6 +1677,8 @@ def evidence(row, now, compact=False):
                           for day in row["days"])
     if row.get("observed") and type(row.get("hours_ago")) is int and row["hours_ago"] >= 0 and row.get("evidence") and row["kind"] in ("Posted", "Reposted"):
         checked = row["observed"].astimezone(now.tzinfo)
+        if row.get("age_width")==24:
+            return f'About {row["hours_ago"]//24}d ago at {checked:%b %d, %H:%M}'
         return f'{row["hours_ago"]}h ago at {checked:%b %d, %H:%M}'
     return "Unverified"
 
@@ -1886,6 +1906,8 @@ def report(groups, counts, coverage, now, args, audit=None):
     if include_remotive:
         stats += " " + REMOTIVE_NOTE
     feed_label = "job feeds" if include_remotive else "employer feeds"
+    if getattr(args, "primary_boards", False):
+        feed_label = "job sources"
     feeds = [(name, n, error) for name, n, error in coverage if name != "Web import"]
     if feeds:
         failures = sum(bool(error) for _, _, error in feeds)
@@ -1969,6 +1991,9 @@ def report(groups, counts, coverage, now, args, audit=None):
         parts.append(f'<details><summary>{plural(len(places), "place")} included</summary><p style="padding:0 18px 8px">' +
                      " · ".join(places) + "</p></details>")
     parts.append('<h2 id="coverage">Source coverage</h2>')
+    if getattr(args, "primary_boards", False):
+        parts.append("<p>Indeed, Glassdoor and LinkedIn include readable cards from the first results page or added files. "
+                     "Other pages and jobs behind sign-in may be missing. Similar roles share one result.</p>")
     cols = ["Board", "Links", "In window" if hours else "Dated", "Older", "Undated", "Conflicting", "Closed flags"]
     def coverage_row(board, rows):
         states = Counter(r["date_state"] for r in rows)

@@ -11,9 +11,22 @@
 - Select a job → **View job** to check the original. Use the bookmark to keep it in **Saved jobs** on this browser.
 - **Download report** saves a web page you can open later. Clearing site data removes bookmarks.
 
+## Connect job boards
+
+**In your browser** → Enter a title and location → **Add Indeed, Glassdoor & LinkedIn**. Pick either option.
+
+- **Without installation** → Open a board → Check its location → Copy the results with links → Paste into RoleIndex. If the links or formatting are missing, save the results as HTML and choose **Open HTML**.
+- **Chrome or Brave on desktop** → [Download RoleIndex Boards](https://github.com/realchrishack/RoleIndex/releases/download/v0.4.0/RoleIndex-Boards-0.4.0.zip) → Unzip → **Manage extensions** → **Developer mode** → **Load unpacked** → Choose the folder containing `manifest.json`. Reload RoleIndex → **Add Indeed, Glassdoor & LinkedIn** → **Search all three**.
+
+Check the location on each tab, especially Glassdoor. If needed, sign in or load another page → **Read tabs again**. Use **Any date** for jobs without dates.
+
+**Desktop app** → **Find jobs** checks the first page from each selected board. If a board blocks the request, choose **Add results** → Select saved HTML or a file from **Export for desktop** in the web app → **Find jobs**.
+
+Board searches send your title and location to each site. Clear the desktop checkbox to keep those filters local. Only use extensions you trust. [How results are counted](Reference.md#job-board-results)
+
 ## Install on an Apple silicon Mac
 
-[Download the Mac app](https://github.com/realchrishack/RoleIndex/releases/download/v0.3.0/RoleIndex-Mac-0.3.0.zip) → Unzip → Drag **RoleIndex** to **Applications** → Open it.
+[Download the Mac app](https://github.com/realchrishack/RoleIndex/releases/download/v0.4.0/RoleIndex-Mac-0.4.0.zip) → Unzip → Drag **RoleIndex** to **Applications** → Open it.
 
 Python is included. This build has no Apple Developer ID signature or notarization. If macOS blocks it, [open RoleIndex in your browser](https://realchrishack.github.io/RoleIndex/) and keep your security settings in place.
 
@@ -43,7 +56,7 @@ Try "Product Designer" → Seattle, WA → 25 mi → Hybrid → 7 days. Leave th
 
 ## Search coverage
 
-RoleIndex checks 49 employer boards on Greenhouse and Ashby. LinkedIn, Indeed and Glassdoor are outside this search.
+RoleIndex checks 49 employer boards on Greenhouse and Ashby. [Connect Indeed, Glassdoor and LinkedIn](#connect-job-boards) to include their readable listings. Check individual board counts to see what came through.
 
 **Browser** → State searches look for the state name or abbreviation. **Remote** also includes US remote jobs. Check eligibility on the employer’s site.
 

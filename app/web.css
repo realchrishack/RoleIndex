@@ -197,3 +197,15 @@ dialog::backdrop{background:#08253466}
  .actions h2{font-size:17px}.actions{gap:4px}.tag{display:none}
  .coverage{margin-left:5px}article .line{flex-wrap:wrap}
 }
+.boardBar,.boardLinks,#boardChoice{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+.boardBar{padding-top:12px;font-size:14px}
+#boardSummary{color:var(--muted);font-size:13px}
+#boardChoice{cursor:pointer;gap:7px}
+#boardChoice input{accent-color:var(--accent);width:16px;height:16px}
+.boardLinks{margin:12px 0;gap:8px 12px;font-size:14px}
+.boardLinks a.secondary,.boardLinks button.secondary{margin:0;padding:9px 12px}
+.boardPaste{font:inherit;width:100%;resize:vertical;border:1px dashed #75a9a5;border-radius:9px;padding:12px;color:var(--ink);background:var(--mint)}
+#cardStatus .status{min-height:0;padding:6px 0}
+#cardStatus .problem{color:#9c431c;font-size:13px}
+#modalBody .boardLinks button,#modalBody .boardLinks a{font-size:14px}
+@media(max-width:580px){.boardBar{font-size:13px;padding-top:8px}.boardLinks{gap:8px}#boardSummary{line-height:1.8}}

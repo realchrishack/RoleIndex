@@ -1,0 +1,89 @@
+// Loaded by the web app and in the isolated world of a requested results tab.
+// Read only the displayed listing fields. Never return page HTML or account data.
+(() => {
+  const names = {indeed:'Indeed', glassdoor:'Glassdoor', linkedin:'LinkedIn'};
+  const text = s => typeof s === 'string' ? s.replace(/\s+/g,' ').trim().slice(0,300) : '';
+  function queries(title, place) {
+    const query = (base, args) => base+'?'+new URLSearchParams(args);
+    // Glassdoor can discard free-text location hints. Use the confirmed
+    // state identifier where available and still check each job locally.
+    const area=/^(?:texas|tx)$/i.test(place.trim()) ? {locT:'S',locId:'1347'} : {locKeyword:place};
+    return {
+      indeed:query('https://www.indeed.com/jobs',{q:title,l:place}),
+      glassdoor:query('https://www.glassdoor.com/Job/jobs.htm',{'sc.keyword':title,...area}),
+      linkedin:query('https://www.linkedin.com/jobs/search/',{keywords:title,location:place})
+    };
+  }
+  function listing(provider, raw, fallback='') {
+    if (!Object.hasOwn(names,provider)) return '';
+    const host = provider+'.com', origin='https://www.'+host;
+    let url;
+    try { url=new URL(raw || '/',origin); } catch {return '';}
+    if (url.protocol!=='https:' || url.port || url.username || url.password ||
+        !(url.hostname===host || url.hostname.endsWith('.'+host))) return '';
+    const p=url.searchParams;
+    if (provider==='linkedin') {
+      const id=url.pathname.match(/^\/jobs\/view\/(?:[^/]*-)?(\d{6,18})\/?$/)?.[1] || fallback;
+      return /^\d{6,18}$/.test(id) ? origin+'/jobs/view/'+id+'/' : '';
+    }
+    if (provider==='indeed') {
+      const id=p.get('jk') || fallback;
+      return /^[a-f\d]{16}$/i.test(id) ? origin+'/viewjob?jk='+id.toLowerCase() : '';
+    }
+    const id=p.get('jl') || p.get('jobListingId') || fallback;
+    if (!/^\d{6,20}$/.test(id)) return '';
+    return /^\/job-listing\/[a-zA-Z0-9,_%-]+\.htm$/.test(url.pathname) ?
+      origin+url.pathname+'?jl='+id : origin+'/partner/jobListing.htm?jobListingId='+id;
+  }
+  const rules={
+    indeed:{
+      card:'.job_seen_beacon, .jobsearch-SerpJobCard, .resultContent, .jobsearch-ResultsList > li, [data-testid="slider_item"]',
+      job:'a[data-jk], a.jcs-JobTitle, a[href*="jk="]',
+      title:'[class~="jobTitle"] span[title], .jobTitle a, a.jcs-JobTitle, [data-testid="jobTitle"]',
+      employer:'[data-testid="company-name"], .companyName, .company',
+      place:'[data-testid="text-location"], .companyLocation, .location',
+      age:'[data-testid="myJobsStateDate"], [data-testid="job-age"], .date',
+      id:'data-jk'
+    },
+    glassdoor:{
+      card:'[data-jobid], [data-test="jobListing"], [data-test="jobCard"], li[class*="JobsList_jobListItem"]',
+      job:'a[data-test="job-title"], a[href*="jl="], a[href*="jobListingId="]',
+      title:'[data-test="job-title"], [class*="JobCard_jobTitle"]',
+      employer:'[data-test="employer-name"], [class*="EmployerProfile_employerName"], [class*="EmployerProfile_compactEmployerName"], [class*="JobCard_employerName"]',
+      place:'[data-test="emp-location"], [data-test="location"], [class*="JobCard_location"]',
+      age:'[data-test="job-age"], [data-test="job-age-text"], [class*="JobCard_listingAge"]',
+      id:'data-jobid'
+    },
+    linkedin:{
+      card:'.job-search-card, .base-search-card, .job-card-container, [data-occludable-job-id], .jobs-search-results__list-item, .jobs-search__results-list > li',
+      job:'a[href*="/jobs/view/"]',
+      title:'.base-search-card__title, .job-card-list__title--link strong, .job-card-list__title, .job-card-list__title--link, .job-card-container__link strong, [data-testid="job-title"]',
+      employer:'.base-search-card__subtitle, .job-card-container__primary-description, .artdeco-entity-lockup__subtitle, .job-card-container__company-name, [data-testid="company-name"]',
+      place:'.job-search-card__location, .job-card-container__metadata-item, .artdeco-entity-lockup__caption, [data-testid="job-location"]',
+      age:'time, .job-card-container__footer-job-state',
+      id:'data-job-id'
+    }
+  };
+  function collect(root, only) {
+    const rows = new Map();
+    for (const [provider,r] of Object.entries(rules)) {
+      if (only && only!==provider) continue;
+      for (const card of root.querySelectorAll(r.card)) {
+        if (card.closest('[hidden],[aria-hidden="true"]') || rows.size>=500) continue;
+        const get = s => text(card.querySelector(s)?.textContent);
+        const link = card.querySelector(r.job);
+        const fallback = link?.getAttribute(r.id) || card.getAttribute(r.id) || card.getAttribute('data-occludable-job-id') || '';
+        const url = listing(provider,link?.getAttribute('href'),fallback);
+        if (!url || rows.has(url)) continue;
+        const title = (text(card.querySelector('a[href*="/jobs/view/"] strong')?.textContent) || get(r.title) || text(link?.textContent)).replace(/(?:\s+with verification|\s*Verified job)$/i,'').trim();
+        const company = (text(card.querySelector('[class*="EmployerProfile_compactEmployerName"]')?.textContent) ||
+          get(r.employer)).replace(/\s+\d\.\d\s*★?$/,'');
+        if (!title || !company || /\b(?:no longer accepting applications|job (?:has )?expired|applications closed)\b/i.test(card.textContent)) continue;
+        const date = card.querySelector('time')?.getAttribute('datetime');
+        rows.set(url,{provider, title, company, url, location:get(r.place), date:text(date) || get(r.age)});
+      }
+    }
+    return [...rows.values()];
+  }
+  globalThis.RoleIndexReader = {names,queries,listing,collect};
+})();

@@ -6,6 +6,7 @@ from html import unescape
 from pathlib import Path
 
 import job_scan as scan
+import primary
 
 
 ROOT = Path(__file__).resolve().parent
@@ -94,7 +95,7 @@ def write_report(page, now):
     raise OSError("Could not save your report. Check the free space and folder permissions on your computer.")
 
 
-def search(role, place, miles, extras, workplace, hours, exclude, progress=lambda message: None, state=""):
+def search(role, place, miles, extras, workplace, hours, exclude, progress=lambda message: None, state="", include_boards=False, cards=()):
     area = scan.Area(place, miles, extras, state=state)
     if hours is not None and (type(hours) is not int or not 1 <= hours <= 87600):
         raise ValueError("Please choose a time window.")
@@ -104,12 +105,30 @@ def search(role, place, miles, extras, workplace, hours, exclude, progress=lambd
     scan.screen([], args, datetime.now().astimezone())
     custom = data_folder() / "boards.txt"
     boards = scan.search_boards(workplace, added=scan.extra_boards(custom) if custom.exists() else [])
-    label = "job boards" if scan.REMOTIVE in boards else "employer boards"
+    extra = {key: {} for key in primary.NAMES}
+    for job in cards:
+        extra[job["primary"]][scan.listing_id(job)] = job
+    added = [("primary", key) for key in primary.NAMES if include_boards or extra[key]]
+    boards.extend(added)
+    args.primary_boards = bool(added)
+    label = "job boards" if added or scan.REMOTIVE in boards else "employer boards"
     progress(f"Checking {len(boards)} {label}…")
     # As each source finishes, update the window. Restore board order for the report.
+    def read(board):
+        source, key = board
+        if source != "primary":
+            return scan.fetch(board)
+        found, error = primary.fetch(key, role.strip(), area.state or place.strip()) if include_boards else ([], "")
+        jobs = dict(extra[key])
+        jobs.update((scan.listing_id(job),job) for job in found)
+        if extra[key]:
+            file_sources[key] = "file + page" if found else "file only"
+        return list(jobs.values()), "" if jobs else error
+
+    file_sources = {}
     received = {}
     with ThreadPoolExecutor(max_workers=5) as pool:
-        requests = {pool.submit(scan.fetch, board): board for board in boards}
+        requests = {pool.submit(read, board): board for board in boards}
         for ready in as_completed(requests):
             board = requests[ready]
             try:
@@ -121,7 +140,12 @@ def search(role, place, miles, extras, workplace, hours, exclude, progress=lambd
     for board in boards:
         source, slug = board
         jobs, error = received[board]
-        name = scan.source_label(source, slug)
+        if source == "primary":
+            name = primary.NAMES[slug]
+            if slug in file_sources:
+                name += " (" + file_sources[slug] + ")"
+        else:
+            name = scan.source_label(source, slug)
         coverage.append((name, len(jobs), error))
         rows.extend(jobs)
     failed = sum(bool(error) for _, _, error in coverage)
@@ -139,6 +163,16 @@ def search(role, place, miles, extras, workplace, hours, exclude, progress=lambd
         first = next((name, error) for name, _, error in coverage if error)
         warning = (f"{failed} of {len(boards)} boards unavailable. {first[0]} ({first[1]}). "
                    "See Source coverage in the report. " + warning)
+    board_stats = []
+    for _, key in added:
+        found, error = received[("primary",key)]
+        matches = sum(any(item.get("primary")==key for item in group) for group in groups)
+        info = "unavailable" if error else f"{matches} matching / {len(found)} read"
+        if key in file_sources:
+            info += " (" + file_sources[key] + ")"
+        board_stats.append(primary.NAMES[key] + " " + info)
+    if added and failed:
+        warning = f"{failed} sources unavailable. See Source coverage or add results from your browser. " + area.warning
     lookback = "Any date" if hours is None else f"Last {hours} hours"
     if hours and hours % 24 == 0:
         lookback = "Last " + scan.plural(hours // 24, "day")
@@ -147,4 +181,4 @@ def search(role, place, miles, extras, workplace, hours, exclude, progress=lambd
         criteria.append(scan.plural(len(scan.excluded_companies(exclude)), "company", "companies") + " skipped")
     return {"state": area.state, "jobs": [job_info(g, args, now) for g in groups], "criteria": "   ·   ".join(criteria),
             "report": report, "sources": len(boards), "failed": failed, "records": len(rows),
-            "warning": warning.strip()}
+            "warning": warning.strip(), "board_stats": "   ·   ".join(board_stats)}
