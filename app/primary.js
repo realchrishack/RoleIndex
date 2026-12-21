@@ -77,7 +77,7 @@ export function parseIndex(payload,now=Date.now()) {
   return index;
 }
 
-// Every visitor fetches exactly the same file. No search inputs leave this page.
+// Fetch the same public file for everyone, independently of the live query.
 export async function fetchIndex(parent) {
   const control=new AbortController(), stop=()=>control.abort();
   if (parent.aborted) stop();
@@ -106,11 +106,51 @@ export async function fetchIndex(parent) {
   }
 }
 
-// Keep personal additions in their own map. Clearing them reveals the public copy.
-export function combineCards(index,additions,now=Date.now()) {
+// A live request belongs to one submitted search. Employer refreshes and
+// extension imports can finish independently without reviving an old query.
+export function linkedInSearch(fetchLive,onDone) {
+  let controller, state={phase:'idle',jobs:[]};
+  function clear() {
+    controller?.abort();
+    controller=null;
+    state={phase:'idle',jobs:[]};
+  }
+  async function run({title,location,days,mode,radius},city) {
+    clear();
+    controller=new AbortController();
+    const {signal}=controller;
+    state={phase:'pending',jobs:[]};
+    try {
+      // Only forward search fields. Exclusions, saved jobs and imports stay local.
+      const query={title,location,days,mode,radius:city?radius:null};
+      const {jobs,partial}=await fetchLive(query,signal);
+      if (signal.aborted) return;
+      if (!Array.isArray(jobs) || (partial && !jobs.length)) throw new Error('Incomplete search');
+      state={phase:partial?'partial':'live',jobs,updated:Date.now()};
+    } catch (error) {
+      if (signal.aborted) return;
+      const phase=['rate_limited','timeout'].includes(error?.code)?error.code:'unavailable';
+      state={phase,jobs:[]};
+    }
+    controller=null;
+    onDone();
+  }
+  return {get state(){return state;},run,clear};
+}
+
+// Keep personal additions in their own map. In the web app the public index
+// may still contain LinkedIn rows for desktop. Never mix them into a search.
+export function combineCards(index,additions,now=Date.now(),linkedin) {
   const merged=new Map(additions), updated=new Map();
+  if (linkedin?.updated) {
+    updated.set('linkedin',linkedin.updated);
+    for (const job of linkedin.jobs) {
+      const key=cardId(job);
+      if (!merged.has(key)) merged.set(key,job);
+    }
+  }
   for (const [key,{job,seen}] of index) {
-    if (!recent(seen,now)) continue;
+    if ((linkedin && job.provider==='linkedin') || !recent(seen,now)) continue;
     if (!merged.has(key)) merged.set(key,job);
     updated.set(job.provider,Math.max(updated.get(job.provider)||0,seen));
   }
@@ -137,6 +177,14 @@ export function coverageRows(boards, responses, cards, matches, errors, reading=
   });
   for (const [key,name] of Object.entries(names)) {
     const updated=snapshot?.updated.get(key);
+    if (key==='linkedin' && snapshot?.linkedin) {
+      const {phase}=snapshot.linkedin;
+      const status={idle:'Search to load',pending:'Searching…',live:'Live',partial:'Partial results',
+        rate_limited:'Rate limited',timeout:'Timed out',unavailable:'Unavailable'}[phase];
+      // Only a completed search can return a confirmed zero.
+      rows.push({key,name,board:true,total:totals.get(key)??(updated?0:null),status,updated});
+      continue;
+    }
     const status=reading?'Reading…':errors.has(key)?'Check tab':updated?'':totals.has(key)?(snapshot?'Added here':''):
       snapshot ? snapshot.status || 'No recent data' : 'Not searched';
     rows.push({key,name,board:true,total:totals.get(key) ?? null,status,updated});
