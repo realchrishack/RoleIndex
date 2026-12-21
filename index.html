@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10384b">
-<meta name="description" content="Search 49 employer job boards, save openings and download a report for free. No account or installation required.">
+<meta name="description" content="Combine employer listings with Indeed, Glassdoor and LinkedIn jobs, save openings and download a report for free. No account or installation required.">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.ashbyhq.com https://boards-api.greenhouse.io; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>RoleIndex · Job search</title>
@@ -22,7 +22,7 @@
   </nav>
   <div class="tools">
    <button id="about"><i data-icon="help"></i><span>How it works</span></button>
-   <a id="mac" href="https://github.com/realchrishack/RoleIndex/releases/download/v0.3.0/RoleIndex-Mac-0.3.0.zip" title="Download the Apple silicon ZIP"><i data-icon="download"></i>Mac app</a>
+   <a id="mac" href="https://github.com/realchrishack/RoleIndex/releases/download/v0.4.0/RoleIndex-Mac-0.4.0.zip" title="Download the Apple silicon ZIP"><i data-icon="download"></i>Mac app</a>
   </div>
  </div>
 </header>
@@ -30,7 +30,7 @@
  <section id="searchArea" aria-label="Search">
   <div class="sky"><div class="wrap">
    <h1>Find your next role<span>.</span></h1>
-   <p>Search 49 employer job boards.<br class="mobileOnly"> Free, no sign-up.</p>
+   <p>Search 49 employer boards.<br class="mobileOnly"> Free, no sign-up.</p>
   </div></div>
   <div class="wrap dock">
    <form id="filters" autocomplete="off">
@@ -55,6 +55,12 @@
      <button type="button" class="filter" id="employers"><i data-icon="sliders"></i><span>Exclude companies</span><i data-icon="down"></i></button>
      <button class="link" id="reset" type="reset">Reset</button>
      <button class="coverage" id="coverage" type="button"><span class="indicator"></span><span id="boardCount">Checking boards</span><i data-icon="right"></i></button>
+    </div>
+    <div class="boardBar">
+     <button type="button" class="link" id="manageBoards">Add Indeed, Glassdoor &amp; LinkedIn <i data-icon="right"></i></button>
+     <label id="boardChoice" hidden><input type="checkbox" id="includeBoards"> Open all three tabs on search</label>
+     <span id="boardSummary" role="status"></span>
+     <button type="button" class="link" id="showUndated" hidden>Include undated jobs</button>
     </div>
    </form>
    <p id="areaNote" hidden></p>

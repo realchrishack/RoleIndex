@@ -54,3 +54,13 @@
 !/app/web.css
 !/app/coast.svg
 !/tests/web.test.mjs
+!/connect/
+!/connect/manifest.json
+!/connect/worker.js
+!/connect/bridge.js
+!/connect/reader.js
+!/connect/read-tab.js
+!/app/primary.js
+!/app/primary.py
+!/tests/primary.test.mjs
+!/tests/test_primary.py
