@@ -160,7 +160,9 @@ The isolated inputs under tests exercise logic only. They never supply search re
 
 ## Job board results
 
-**LinkedIn on the web** → **Search jobs** and **Refresh sources** send your keywords, location, work setup, date range and city radius to the RoleIndex service. It uses [JobSpy](https://github.com/speedyapply/JobSpy) to search public LinkedIn listings. A blank location defaults to the United States for LinkedIn. The service returns up to 20 listings before your browser filters and groups them. A job’s work setup may come from the LinkedIn search filter. Confirm it on the original posting.
+**LinkedIn on the web** → **Search jobs** and **Refresh sources** send your keywords, location, work setup, date range and city radius to the RoleIndex service. It uses [JobSpy](https://github.com/speedyapply/JobSpy) to search public LinkedIn listings. A blank location defaults to the United States for LinkedIn. Results arrive one page at a time. **Retrieved** counts distinct readable LinkedIn job IDs. **Filtered out** includes jobs outside your filters and grouped copies. **Matches** counts the live results left. Board totals may also include listings you added. **Remaining** stays unknown until the public search ends.
+
+**Search limits** → RoleIndex pauses between pages and slows down when pages overlap. It keeps previous results if you stop, a page fails, LinkedIn limits access, two pages in a row add no new IDs, or JobSpy reaches its 1,000-position public search window. After a rate limit, **Resume** continues from the interrupted page once the wait ends. A finished public search can differ from a signed-in search. A job’s work setup may come from the LinkedIn search filter. Confirm it on the original posting.
 
 Changing the work setup, date range or radius repeats an active search. Editing the title or location clears the live results until you search again. The service does not save queries or results. Bookmarks, company exclusions and imported listings stay in your browser.
 
