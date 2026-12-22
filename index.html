@@ -9,8 +9,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.ashbyhq.com https://boards-api.greenhouse.io https://roleindex-linkedin.onrender.com/api/linkedin https://raw.githubusercontent.com/realchrishack/RoleIndex/public-index/listings.json; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>RoleIndex · Job search</title>
 <link rel="icon" href="app/RoleIndex.png">
-<link rel="stylesheet" href="app/web.css?v=0.5.0">
-<script type="module" src="app/web.js?v=0.6.1"></script>
+<link rel="stylesheet" href="app/web.css?v=0.7.0">
+<script type="module" src="app/web.js?v=0.7.0"></script>
 </head>
 <body>
 <header>
@@ -63,6 +63,19 @@
       <button type="button" class="link" id="manageBoards">More options <i data-icon="right"></i></button>
      </div>
      <div id="boardTiles"></div>
+     <section id="liveStats" aria-label="Live LinkedIn search" hidden>
+      <div class="liveHead">
+       <strong id="liveTitle">LinkedIn</strong>
+       <button type="button" class="link" id="stopLinkedIn" aria-label="Stop LinkedIn search">Stop</button>
+       <button type="button" class="link" id="resumeLinkedIn" aria-label="Resume LinkedIn search" hidden>Resume</button>
+      </div>
+      <dl aria-live="polite" aria-atomic="true">
+       <div><dt>Retrieved</dt><dd id="liveRead"></dd></div>
+       <div><dt>Filtered out</dt><dd id="liveFiltered"></dd></div>
+       <div><dt>Matches</dt><dd id="liveMatches"></dd></div>
+       <div><dt>Remaining</dt><dd id="liveRemaining"></dd></div>
+      </dl>
+     </section>
      <div class="boardFoot">
       <span id="boardSummary" role="status"></span>
       <button type="button" class="link" id="showUndated" hidden>Use any date</button>
