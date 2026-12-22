@@ -1,6 +1,6 @@
 import {names, queries, collect, primaryJob, exchange, boardName, jobDate, onSource, coverageRows,
-  jobSpyRows, fetchIndex, combineCards, cardId, linkedInSearch} from './primary.js?v=0.6.1';
-import {fetchLinkedIn} from './linkedin.js?v=0.6.1';
+  jobSpyRows, fetchIndex, combineCards, cardId, linkedInSearch} from './primary.js?v=0.7.0';
+import {fetchLinkedIn} from './linkedin.js?v=0.7.0';
 import {boards, normal, cityIndex, areaFor, suggestions, scan, search, publicURL, description, DAY} from './search.js?v=0.5.0';
 import {states} from './boards.js';
 
@@ -97,10 +97,22 @@ let reading=false, readTimer, opened=false;
 let indexCards=new Map(), indexStatus='Checking…', boardRows=[];
 const linkedin=linkedInSearch(fetchLinkedIn,()=>render({preserve:true}));
 const liveNotes={
-  pending:'Searching LinkedIn… The first search can take a minute.',
-  partial:'LinkedIn returned partial results. Select LinkedIn to check more jobs.',
+  get pending() {
+    return linkedin.state.pages ? 'Loading more LinkedIn listings. You can open matches now.' : 'Searching LinkedIn… The first page can take a minute.';
+  },
+  stopped:'You stopped the LinkedIn search. Results received so far are shown.',
+  get partial() {
+    const reasons={
+      source_limit:'LinkedIn reached its public search limit. Narrow your search to see more relevant jobs.',
+      empty:'LinkedIn sent an empty page. The remaining count could not be confirmed.',
+      stalled:'LinkedIn returned repeated pages. Showing the unique listings received.',
+      exhausted:'No more public pages. Some LinkedIn listings could not be read.'
+    };
+    return reasons[linkedin.state.stop] || 'LinkedIn returned partial results. Select LinkedIn to check more jobs.';
+  },
   get rate_limited() {
-    const {retryAt}=linkedin.state;
+    const {retryAt,canResume}=linkedin.state;
+    if (canResume) return 'LinkedIn paused this search. Resume after '+new Date(retryAt).toLocaleString()+' to keep going from this page.';
     const hint=retryAt ? 'Try again after '+new Date(retryAt).toLocaleString() : 'Try again later';
     return 'LinkedIn search is temporarily limited. '+hint+' or select LinkedIn to search there.';
   },
@@ -116,7 +128,8 @@ function statusText(row) {
   return countLabel(row.matches,'match','matches')+' / '+format(row.total)+' read'+(row.status?' · '+row.status:'');
 }
 function sourceText(row) {
-  return row.name+' · '+statusText(row)+(row.updated?' · Updated '+age(row.updated).toLowerCase():'');
+  const extra=row.key==='linkedin' && linkedin.state.phase!=='idle' ? ' · Live search · '+describeLive() : '';
+  return row.name+' · '+statusText(row)+extra+(row.updated?' · Updated '+age(row.updated).toLowerCase():'');
 }
 function chooseSource(key) {
   scope=key;
@@ -146,7 +159,43 @@ for (const [key,name] of Object.entries(names)) {
   $('boardTiles').append(tile);
   tiles.set(key,{action,stamp});
 }
+$('stopLinkedIn').onclick=()=>linkedin.stop();
+$('resumeLinkedIn').onclick=()=>linkedin.resume();
+let resumeTimer;
+function updateResume() {
+  clearTimeout(resumeTimer);
+  const {canResume,phase,retryAt}=linkedin.state;
+  const resume=$('resumeLinkedIn');
+  resume.hidden=phase!=='rate_limited' || !canResume;
+  if (resume.hidden) return;
+  const delay=retryAt-Date.now();
+  resume.disabled=delay>0;
+  // Only re-enable the control. Another request requires a user click.
+  if (delay>0) resumeTimer=setTimeout(updateResume,Math.min(delay,2147483647));
+}
+function liveCounts() {
+  const {jobs,remaining}=linkedin.state;
+  const matches=search(jobs,filters,searchArea).length;
+  return {Retrieved:format(jobs.length),'Filtered out':format(jobs.length-matches),
+    Matches:format(matches),Remaining:remaining==null?'Unknown':format(remaining)};
+}
+function describeLive() {
+  return Object.entries(liveCounts()).map(([label,value])=>label+' '+value).join(' · ');
+}
+function showLive() {
+  const {phase,pages}=linkedin.state;
+  updateResume();
+  $('liveStats').hidden=phase==='idle';
+  if (phase==='idle') return;
+  $('stopLinkedIn').hidden=phase!=='pending';
+  $('liveTitle').textContent='LinkedIn · '+(phase==='live'?'Complete':countLabel(pages,'page')+' read');
+  const counts=liveCounts();
+  for (const [key,label] of Object.entries({liveRead:'Retrieved',liveFiltered:'Filtered out',liveMatches:'Matches',liveRemaining:'Remaining'})) {
+    if ($(key).textContent!==counts[label]) $(key).textContent=counts[label];
+  }
+}
 function showSources() {
+  showLive();
   $('boardChoice').hidden=!connected() || !$('includeBoards').checked;
   $('includeBoards').disabled=reading;
   const main=directory.filter(row=>row.board);
@@ -197,6 +246,8 @@ function drawCoverage(){
     const label=el('span','',row.name);
     if(row.board) label.append(el('small','boardType',row.updated?'Updated '+age(row.updated).toLowerCase():'Job board'));
     const count=el('strong','',statusText(row));
+    if (row.key==='linkedin' && linkedin.state.phase!=='idle')
+      label.append(el('small','boardType',describeLive()));
     line.append(label,count);
     if (row.total!==null) {
       const b=button('sourceLink','',()=>chooseSource(row.key));
@@ -204,7 +255,8 @@ function drawCoverage(){
       b.setAttribute('aria-label',sourceText(row)+' · Show matches');
       line.append(b);
     } else if (row.board) {
-      line.replaceChildren(boardLink(row.key,row.name),count);
+      label.replaceChildren(boardLink(row.key,row.name),...label.querySelectorAll('small'));
+      line.replaceChildren(label,count);
     }
     lines.append(line);
   }
@@ -230,7 +282,7 @@ function openCoverage(boardsOnly=false) {
   const list=el('div');list.id='sourceList';
   const retry=button('secondary','Retry unavailable employers',()=>{$('modal').close();load(true);});retry.id='retrySources';
   modal('Board coverage',kinds,entry,
-    el('p','small','Select a count to see matches. Each search checks up to 20 live LinkedIn listings. Indeed and Glassdoor show a rotating sample of US listings. Jobs on several boards count once.'),
+    el('p','small','Select a count to see matches. Live LinkedIn counts show unique listings. Filtered out includes grouped duplicates. Remaining is unknown until LinkedIn signals the end. Indeed and Glassdoor show a rotating sample of US listings. Jobs on several boards count once.'),
     retry,list);
   drawCoverage();
   $('modal').scrollTop=0;
@@ -578,7 +630,7 @@ function render({preserve = false} = {}) {
   const progress = !savedView && (scanning || reading || linkedin.state.phase==='pending');
   const failed = [...sources.values()].filter(s=>s.error).length;
   const unavailable = !!liveNotes[linkedin.state.phase] && linkedin.state.phase!=='pending';
-  const incomplete = !savedView && unavailable && !scope && !visible.length;
+  const incomplete = !savedView && unavailable && (!scope || scope==='linkedin') && !visible.length;
   const outage = !progress && !savedView && failed === boards.length && !boardRows.length;
   $('heading').textContent = savedView ? 'Saved jobs' : progress && !visible.length ? 'Finding jobs…' :
     outage ? 'Job openings' : incomplete ? 'Results incomplete' : format(visible.length)+' '+(visible.length === 1 ? 'job' : 'jobs')+' found';
@@ -791,7 +843,7 @@ $('about').onclick=()=>{
     el('p','','RoleIndex also checks 49 employers and includes a rotating US sample from Indeed and Glassdoor, seen within 72 hours. Select a count to see matches or a board name to search there. Duplicates count once.'),
     el('h3','','3. Save or apply'),
     el('p','','Bookmark jobs in this browser or download a report. Open the employer’s site to apply. RoleIndex never sends an application.'),
-    el('p','small','LinkedIn returns up to 20 listings per search. After a break, the first search can take about a minute. Employer feeds and the US sample can be reused for five minutes. Opening a job can request its description. Employers and hosting services can see normal web requests.'),
+    el('p','small','LinkedIn loads in batches until the public results end or a limit is reached. Stop keeps your results. After a break, the first page can take a minute. Employer feeds and the US sample can be reused for five minutes. Opening a job can request its description. Employers and hosting services can see normal web requests.'),
     external('https://github.com/realchrishack/RoleIndex','View on GitHub'));
 };
 $('report').onclick=()=>{
