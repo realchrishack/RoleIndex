@@ -106,37 +106,101 @@ export async function fetchIndex(parent) {
   }
 }
 
-// A live request belongs to one submitted search. Employer refreshes and
+function waitForPage(ms,signal) {
+  return new Promise(resolve=>{
+    const timer=setTimeout(finish,ms);
+    function finish() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort',finish);
+      resolve();
+    }
+    signal.addEventListener('abort',finish,{once:true});
+  });
+}
+
+// Each page belongs to one submitted search. Employer refreshes and
 // extension imports can finish independently without reviving an old query.
 export function linkedInSearch(fetchLive,onDone) {
-  let controller, state={phase:'idle',jobs:[]};
+  const empty=phase=>({phase,jobs:[],pages:0,remaining:null,stop:null,canResume:false});
+  let controller, paused, state=empty('idle');
   function clear() {
     controller?.abort();
     controller=null;
-    state={phase:'idle',jobs:[]};
+    paused=null;
+    state=empty('idle');
+  }
+  function stop() {
+    if (!controller) return;
+    controller.abort();
+    controller=null;
+    state={...state,phase:'stopped',stop:'stopped'};
+    onDone();
   }
   async function run({title,location,days,mode,radius},city) {
+    // Only forward search fields. Exclusions, saved jobs and imports stay local.
+    const query={title,location,days,mode,radius:city?radius:null};
+    // Refreshing during Retry-After must not discard the pages already shown.
+    if (paused && state.retryAt>Date.now() && Object.keys(query).every(key=>query[key]===paused.query[key])) return;
     clear();
+    state=empty('pending');
+    return loadPages({query});
+  }
+  async function resume() {
+    if (controller || !paused || !state.canResume || Date.now()<state.retryAt) return;
+    const saved=paused;
+    paused=null;
+    const {retryAt,...previous}=state;
+    state={...previous,phase:'pending',canResume:false};
+    return loadPages(saved);
+  }
+  async function loadPages({query,offset=0,partial=false,repeats=0,unique=new Map()}) {
     controller=new AbortController();
     const {signal}=controller;
-    state={phase:'pending',jobs:[]};
-    try {
-      // Only forward search fields. Exclusions, saved jobs and imports stay local.
-      const query={title,location,days,mode,radius:city?radius:null};
-      const {jobs,partial}=await fetchLive(query,signal);
+    if (offset) onDone();
+    while (!signal.aborted) {
+      let page;
+      try {
+        page=await fetchLive({...query,offset},signal);
+        if (!Array.isArray(page.jobs) || (page.partial && !page.jobs.length)) throw new Error('Incomplete search');
+      } catch (error) {
+        if (signal.aborted) return;
+        const phase=['rate_limited','timeout'].includes(error?.code)?error.code:'unavailable';
+        state={...state,phase};
+        if (phase==='rate_limited' && Number.isFinite(error.retryAt)) {
+          state.retryAt=error.retryAt;
+          state.canResume=unique.size>0;
+          // Remember the failed position only for an explicit resume.
+          paused={query,offset,partial,repeats,unique};
+        }
+        break;
+      }
       if (signal.aborted) return;
-      if (!Array.isArray(jobs) || (partial && !jobs.length)) throw new Error('Incomplete search');
-      state={phase:partial?'partial':'live',jobs,updated:Date.now()};
-    } catch (error) {
+      const before=unique.size;
+      for (const job of page.jobs) {
+        const key=cardId(job);
+        if (!unique.has(key)) unique.set(key,job);
+      }
+      const added=unique.size-before;
+      partial ||= page.partial;
+      repeats=added ? 0 : repeats+1;
+      const stop=page.stop || (repeats>=2?'stalled':null);
+      const complete=stop==='exhausted' && !partial;
+      const phase=stop ? (complete?'live':'partial') : 'pending';
+      state={phase,jobs:[...unique.values()],pages:state.pages+1,updated:Date.now(),
+        remaining:page.remaining??null,stop,canResume:false};
+      if (stop) break;
+      onDone();
       if (signal.aborted) return;
-      const phase=['rate_limited','timeout'].includes(error?.code)?error.code:'unavailable';
-      state={phase,jobs:[]};
-      if (phase==='rate_limited' && Number.isFinite(error.retryAt)) state.retryAt=error.retryAt;
+      // Keep JobSpy's minimum pause. Slow down on sparse or repeated pages.
+      const delay=added===0 ? 12000 : added*2<page.nextOffset-offset ? 6000 : 3000;
+      offset=page.nextOffset;
+      await waitForPage(delay,signal);
     }
+    if (signal.aborted) return;
     controller=null;
     onDone();
   }
-  return {get state(){return state;},run,clear};
+  return {get state(){return state;},run,clear,stop,resume};
 }
 
 // Keep personal additions in their own map. In the web app the public index
@@ -181,7 +245,7 @@ export function coverageRows(boards, responses, cards, matches, errors, reading=
     if (key==='linkedin' && snapshot?.linkedin) {
       const {phase}=snapshot.linkedin;
       const status={idle:'Search to load',pending:'Searching…',live:'Live',partial:'Partial results',
-        rate_limited:'Rate limited',timeout:'Timed out',unavailable:'Unavailable'}[phase];
+        rate_limited:'Rate limited',timeout:'Timed out',unavailable:'Unavailable',stopped:'Stopped'}[phase];
       // Only a completed search can return a confirmed zero.
       rows.push({key,name,board:true,total:totals.get(key)??(updated?0:null),status,updated});
       continue;

@@ -90,6 +90,9 @@ test('rejects outages and oversized responses with or without a declared length'
 
 const submitted={title:'Engineer',location:'Dallas, TX',radius:25,days:7,mode:'Hybrid',skip:['Private'],sort:'date'};
 const liveJob=primaryJob({...linked,title:'Engineer',workplace:'Hybrid'},now);
+const end={jobs:[],partial:false,nextOffset:null,remaining:0,stop:'exhausted'};
+const first={jobs:[liveJob],partial:false,nextOffset:1,remaining:null,stop:null};
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function liveCoverage(linkedin,additions=new Map()) {
   const {rows,updated}=combineCards(indexOf([indeed,glass,linked]),additions,now,linkedin);
   const hits=search(rows,{title:'Engineer',skip:[],days:0},areaFor('Texas',0),now);
@@ -116,14 +119,14 @@ test('no LinkedIn sample appears before a search, during a request or on a live 
 
 test('each search issues a fresh query and only sends relevant filter fields',async()=>{
   const calls=[];
-  const client=linkedInSearch(async query=>{calls.push(query);return {jobs:[],partial:false};},()=>{});
+  const client=linkedInSearch(async query=>{calls.push(query);return end;},()=>{});
   assert.equal(calls.length,0);
   await client.run(submitted,true);
   await client.run(submitted,true);
   await client.run({...submitted,radius:0},true);
   await client.run({...submitted,location:'Texas'},false);
   assert.equal(calls.length,4);
-  assert.deepEqual(calls[0],{title:'Engineer',location:'Dallas, TX',radius:25,days:7,mode:'Hybrid'});
+  assert.deepEqual(calls[0],{title:'Engineer',location:'Dallas, TX',radius:25,days:7,mode:'Hybrid',offset:0});
   assert.deepEqual(calls[0],calls[1]);
   assert.equal(calls[2].radius,0);
   assert.equal(calls[3].radius,null);
@@ -143,9 +146,9 @@ test('late replies and errors cannot overwrite a newer search or reset',async()=
   const old=client.run(submitted,true);
   const current=client.run({...submitted,title:'Designer'},true);
   assert.equal(requests[0].signal.aborted,true);
-  requests[1].resolve({jobs:[],partial:false});
+  requests[1].resolve(end);
   await current;
-  requests[0].resolve({jobs:[liveJob],partial:false});
+  requests[0].resolve(first);
   await old;
   assert.equal(client.state.phase,'live');
   assert.equal(client.state.jobs.length,0);
@@ -159,7 +162,7 @@ test('late replies and errors cannot overwrite a newer search or reset',async()=
 });
 
 test('partial live pages count distinct jobs, keep local additions and distinguish missing data',async()=>{
-  const client=linkedInSearch(async()=>({jobs:[liveJob,liveJob],partial:true}),()=>{});
+  const client=linkedInSearch(async()=>({...end,jobs:[liveJob,liveJob],partial:true}),()=>{});
   await client.run(submitted,true);
   const {board,rows}=liveCoverage(client.state);
   assert.equal(board.status,'Partial results');
@@ -171,7 +174,167 @@ test('partial live pages count distinct jobs, keep local additions and distingui
   assert.deepEqual(liveCoverage(client.state,additions).rows.filter(j=>j.provider==='linkedin'),[manual]);
   client.clear();
   assert.deepEqual(liveCoverage(client.state,additions).rows.filter(j=>j.provider==='linkedin'),[manual]);
-  const incomplete=linkedInSearch(async()=>({jobs:[],partial:true}),()=>{});
+  const incomplete=linkedInSearch(async()=>({...end,partial:true}),()=>{});
   await incomplete.run(submitted,true);
   assert.equal(liveCoverage(incomplete.state).board.total,null);
+});
+
+test('stopping during a pause keeps the jobs, cancels the timer and updates coverage',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const fetcher=t.mock.fn(async()=>first);
+  const updates=[];
+  const client=linkedInSearch(fetcher,()=>updates.push(client.state.phase));
+  const request=client.run(submitted,true);
+  await flush();
+  assert.equal(liveCoverage(client.state).board.total,1);
+  client.stop();
+  client.stop();
+  await request;
+  t.mock.timers.tick(60000);
+  assert.equal(fetcher.mock.callCount(),1);
+  assert.deepEqual(updates,['pending','stopped']);
+  assert.equal(client.state.stop,'stopped');
+  assert.deepEqual(client.state.jobs,[liveJob]);
+  assert.equal(liveCoverage(client.state).board.status,'Stopped');
+  client.clear();
+  assert.deepEqual(client.state,{phase:'idle',jobs:[],pages:0,remaining:null,stop:null,canResume:false});
+});
+
+test('a new search aborts the next page in flight and ignores its late reply',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let later;
+  const client=linkedInSearch(async({offset,title},signal)=>{
+    if (offset) return new Promise(resolve=>{later={signal,resolve};});
+    return title===submitted.title?first:end;
+  },()=>{});
+  const old=client.run(submitted,true);
+  await flush();
+  t.mock.timers.tick(3000);
+  await flush();
+  await client.run({...submitted,title:'Designer'},true);
+  assert.equal(later.signal.aborted,true);
+  later.resolve(first);
+  await old;
+  assert.equal(client.state.phase,'live');
+  assert.equal(client.state.jobs.length,0);
+  assert.equal(client.state.pages,1);
+});
+
+test('late errors preserve jobs, counts and timestamps',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  for (const code of ['timeout','unavailable']) {
+    const client=linkedInSearch(async({offset})=>{
+      if (offset) throw Object.assign(new Error('hidden'),{code});
+      return {...first,remaining:2};
+    },()=>{});
+    const request=client.run(submitted,true);
+    await flush();
+    const prior=client.state;
+    t.mock.timers.tick(3000);
+    await request;
+    assert.deepEqual(client.state,{...prior,phase:code});
+    assert.equal(liveCoverage(client.state).board.total,1);
+  }
+});
+
+test('refresh during Retry-After keeps the same search intact until a manual retry is allowed',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now});
+  const limited=Object.assign(new Error('limit'),{code:'rate_limited',retryAt:now+60000});
+  const replies=[first,limited,end,limited,end];
+  const fetcher=t.mock.fn(async()=>{
+    const page=replies.shift();
+    if (page===limited) throw page;
+    return page;
+  });
+  const client=linkedInSearch(fetcher,()=>{});
+  const request=client.run(submitted,true);
+  await flush();
+  t.mock.timers.tick(3000);
+  await request;
+  const result=client.state;
+  assert.equal(result.phase,'rate_limited');
+  assert.deepEqual(result.jobs,[liveJob]);
+  t.mock.timers.tick(56999);
+  await client.run({...submitted,skip:[],sort:'company'},true);
+  assert.equal(client.state,result);
+  assert.equal(fetcher.mock.callCount(),2);
+  t.mock.timers.tick(1);
+  assert.equal(fetcher.mock.callCount(),2);
+  await client.run(submitted,true);
+  assert.equal(client.state.phase,'live');
+  assert.equal(fetcher.mock.callCount(),3);
+
+  limited.retryAt=Date.now()+60000;
+  await client.run(submitted,true);
+  assert.equal(client.state.phase,'rate_limited');
+  await client.run({...submitted,days:1},true);
+  assert.equal(client.state.phase,'live');
+  assert.equal(fetcher.mock.callCount(),5);
+});
+
+test('skipped rows, source limits and repeated pages cannot imply complete coverage',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  for (const [stop,pages] of [
+    ['exhausted',[{...first,partial:true},end]],
+    ['source_limit',[{...first,nextOffset:null,stop:'source_limit'}]],
+    ['stalled',[first,{...first,nextOffset:2},{...first,nextOffset:3}]]
+  ]) {
+    const client=linkedInSearch(async({offset})=>pages[offset],()=>{});
+    const request=client.run(submitted,true);
+    for(let i=1;i<pages.length;i++) {
+      await flush();
+      t.mock.timers.tick(12000);
+    }
+    await request;
+    assert.equal(client.state.phase,'partial');
+    assert.equal(client.state.stop,stop);
+    assert.equal(client.state.pages,pages.length);
+    assert.deepEqual(client.state.jobs,[liveJob]);
+  }
+});
+
+test('resume cannot restart a cleared search or a rate limit without a retry time',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now});
+  for (const known of [true,false]) {
+    const fetcher=t.mock.fn(async({offset})=>{
+      if (!offset) return first;
+      throw {code:'rate_limited',retryAt:known?Date.now()+60000:undefined};
+    });
+    const client=linkedInSearch(fetcher,()=>{});
+    const request=client.run(submitted,true);
+    await flush();
+    t.mock.timers.tick(3000);
+    await request;
+    assert.equal(client.state.canResume,known);
+    if (known) client.clear();
+    t.mock.timers.tick(60000);
+    await client.resume();
+    assert.equal(fetcher.mock.callCount(),2);
+    assert.equal(client.state.phase,known?'idle':'rate_limited');
+  }
+});
+
+test('manual resume keeps the count of consecutive repeated pages',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now});
+  let limited=false;
+  const fetcher=t.mock.fn(async({offset})=>{
+    if (offset===2 && !limited) {
+      limited=true;
+      throw {code:'rate_limited',retryAt:Date.now()+60000};
+    }
+    return {...first,nextOffset:offset+1};
+  });
+  const client=linkedInSearch(fetcher,()=>{});
+  const request=client.run(submitted,true);
+  await flush();
+  t.mock.timers.tick(3000);
+  await flush();
+  t.mock.timers.tick(12000);
+  await request;
+  assert.equal(client.state.canResume,true);
+  t.mock.timers.tick(60000);
+  await client.resume();
+  assert.equal(client.state.stop,'stalled');
+  assert.equal(client.state.pages,3);
+  assert.equal(fetcher.mock.callCount(),4);
 });

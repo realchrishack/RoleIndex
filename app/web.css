@@ -198,6 +198,24 @@ dialog::backdrop{background:#08253466}
  .coverage{margin-left:5px}article .line{flex-wrap:wrap}
 }
 .boardLinks,#boardChoice{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+#liveStats{display:flex;align-items:center;gap:16px;background:var(--mint);border-radius:9px;padding:10px 14px;margin-top:10px}
+.liveHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#stopLinkedIn,#resumeLinkedIn{padding:3px 11px;background:white;border:1px solid #9fcac2;border-radius:7px;font-size:13px}
+#liveStats dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1;gap:8px;margin:0}
+#liveStats dl div{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 7px}
+#liveStats dt{color:var(--muted);font-size:13px}
+#liveStats dd{font-size:15px;margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+#liveMatches{color:var(--accent)}
+@media(max-width:1050px){
+ #liveStats{display:grid;gap:7px}
+ #liveStats dl div{justify-content:space-between}
+ #liveStats dl{gap:6px 20px}
+}
+@media(max-width:710px){
+ #liveStats dl{grid-template-columns:1fr 1fr}
+ #liveStats{padding:8px 10px}
+}
+@media(max-width:380px){#liveStats dl div{display:block}}
 #boardSummary{color:var(--muted);font-size:13px}
 #boardChoice{cursor:pointer;gap:7px;margin-top:10px}
 #boardChoice input{accent-color:var(--accent);width:16px;height:16px}

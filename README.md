@@ -23,7 +23,7 @@ The Mac app includes Python. Apple hasn’t notarized it, so macOS may block it.
 2. Select a job → **View job** to read the original posting.
 3. **Download report** in your browser or **Open report** on desktop.
 
-**Web** → For each live LinkedIn search, your browser sends your keywords, location and search filters to the RoleIndex service. It returns up to 20 LinkedIn listings. The web app also includes a rotating US sample from Indeed and Glassdoor.
+**Web** → For each live LinkedIn search, your browser sends your keywords, location and search filters to the RoleIndex service. Matches appear as pages arrive. Select **Stop** to keep the results so far. The web app also includes a rotating US sample from Indeed and Glassdoor.
 
 **Mac** → The app searches all three boards directly. If a board is unavailable, the app can show a dated sample from that board.
 

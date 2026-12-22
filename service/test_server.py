@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import requests
 from requests.adapters import HTTPAdapter
+from urllib3.exceptions import ReadTimeoutError
 from urllib3.response import HTTPResponse
 
 import server
@@ -59,13 +60,89 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(request.method, 'GET')
         self.assertEqual((url.scheme, url.netloc, url.path),
                          ('https', 'www.linkedin.com', '/jobs-guest/jobs/api/seeMoreJobPostings/search'))
-        self.assertTrue(request.headers['User-Agent'].startswith('RoleIndex/'))
+        self.assertTrue(request.headers['User-Agent'].startswith('RoleIndex/0.7.0 '))
         for name in ('Authorization', 'Cookie', 'Referer', 'Origin'):
             self.assertNotIn(name, request.headers)
         self.assertFalse(call.kwargs.get('proxies'))
         self.assertTrue(call.kwargs['stream'])
         self.assertEqual(call.kwargs['timeout'], (3, 6))
         return parse_qs(url.query)
+
+    def test_one_page_per_offset_keeps_filters_and_does_not_count_a_total(self):
+        self.send.side_effect = [reply(page()), reply(page(10)), reply(card(1000020))]
+        for index, offset in enumerate((0, 10, 20)):
+            result = self.post(offset=offset, mode='Hybrid', days=4)
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(self.send.call_count, index + 1)
+            self.assertEqual(self.params(index), {'keywords':['Data Analyst'], 'location':['Dallas, Texas'],
+                             'distance':['25'], 'f_WT':['3'], 'f_TPR':['r345600'], 'start':[str(offset)]})
+            data = result.json
+            jobs = data.pop('jobs')
+            self.assertEqual([r['id'] for r in jobs], [str(1000000 + offset + i)
+                             for i in range(10 if offset < 20 else 1)])
+            if offset < 20:
+                self.assertEqual(data, dict(partial=False, nextOffset=offset+10, remaining=None, stop=None))
+            else:
+                self.assertEqual(data, dict(partial=False, nextOffset=None, remaining=0, stop='exhausted'))
+
+    def test_offset_counts_raw_positions_even_for_duplicates_and_invalid_cards(self):
+        cards = [card(1234567), card(1234567), card('bad'), card(1234568, title=''),
+                 card(1234569).replace('Dallas, TX', ''), card(1234570).replace('<h3', '<p'),
+                 card(1234571).replace('data-entity-urn', 'other'), card(1234572, date='unknown'),
+                 card(1234573), card(1234574)]
+        for count in (10, 11):
+            with self.subTest(count=count):
+                self.send.reset_mock()
+                self.send.side_effect = [reply(''.join(cards + cards[:count - 10]))]
+                data = self.post(offset=40).json
+                self.assertEqual([r['id'] for r in data.pop('jobs')], ['1234567', '1234572', '1234573', '1234574'])
+                self.assertEqual(data, dict(partial=True, nextOffset=40+count, remaining=None, stop=None))
+                self.send.assert_called_once()
+
+    def test_source_boundary_is_partial_and_never_claims_zero_remaining(self):
+        for offset in (990, 997):
+            with self.subTest(offset=offset):
+                self.send.reset_mock()
+                self.send.side_effect = [reply(page(offset))]
+                data = self.post(offset=offset).json
+                self.assertEqual(len(data.pop('jobs')), 1000 - offset)
+                self.assertEqual(data, dict(partial=True, nextOffset=None, remaining=None, stop='source_limit'))
+                self.send.assert_called_once()
+
+    def test_first_exact_empty_marker_confirms_no_results(self):
+        self.send.side_effect = [reply(server.empty_page)]
+        self.assertEqual(self.post(offset=0).json, dict(jobs=[], partial=False, nextOffset=None,
+                                                      remaining=0, stop='exhausted'))
+        self.send.assert_called_once()
+
+    def test_later_exact_empty_marker_is_distinct_from_a_block_or_invalid_page(self):
+        self.send.side_effect = [reply(server.empty_page), reply(''), reply('<html>Sign in</html>'),
+                                 reply(card('bad') * 10), reply(status=302), reply(status=403),
+                                 reply('x' * 1000001), requests.Timeout('sensitive')]
+        self.assertEqual(self.post(offset=30).json, dict(jobs=[], partial=False, nextOffset=None,
+                                                       remaining=None, stop='empty'))
+        for _ in range(6):
+            result = self.post(offset=30)
+            self.assertEqual((result.status_code, result.json), (503, {'error':'unavailable'}))
+        timeout = self.post(offset=30)
+        self.assertEqual((timeout.status_code, timeout.json), (504, {'error':'timeout'}))
+        self.assertEqual(self.send.call_count, 8)
+
+    def test_paged_rate_limit_applies_to_all_offsets_and_legacy_searches(self):
+        self.send.side_effect = [reply(page()), reply(status=429, **{'Retry-After':'90'})]
+        self.assertEqual(self.post(offset=0).json['nextOffset'], 10)
+        for fields in ({'offset':10}, {'offset':20}, {}):
+            limited = self.post(**fields)
+            self.assertEqual((limited.status_code, limited.json), (429, {'error':'rate_limited'}))
+            self.assertEqual(limited.headers['Retry-After'], '90')
+        self.assertEqual(self.send.call_count, 2)
+
+    def test_bad_offsets_are_rejected_before_network(self):
+        for offset in (None, False, True, -1, 1000, 1001, 0.0, '10', [], {}):
+            with self.subTest(offset=offset):
+                self.assertEqual(self.post(offset=offset).status_code, 400)
+        self.assertEqual(self.post(offset=0, extra=True).status_code, 400)
+        self.send.assert_not_called()
 
     def test_two_pages_checked_by_id_and_no_cached_queries(self):
         self.send.side_effect = [reply(page()), reply(page(10)), reply(card(2000000))]
@@ -138,6 +215,14 @@ class SearchTests(unittest.TestCase):
         result = self.post(title='Sensitive search query')
         self.assertEqual((result.status_code, result.json), (504, {'error':'timeout'}))
         self.assertNotIn(b'Sensitive', result.data)
+
+    def test_read_timeout_after_headers_is_still_a_timeout(self):
+        response = reply()
+        self.send.side_effect = [response]
+        with patch.object(response.raw, 'stream', side_effect=ReadTimeoutError(None, '', 'sensitive')):
+            result = self.post(offset=10)
+        self.assertEqual((result.status_code, result.json), (504, {'error':'timeout'}))
+        self.send.assert_called_once()
 
     def test_rate_limit_returns_error_and_respects_retry_after(self):
         self.send.side_effect = [reply(status=429, **{'Retry-After':'120'}), reply(server.empty_page)]

@@ -13,7 +13,7 @@
 
 ## Connect job boards
 
-**Browser** → Select **Search jobs** to send your keywords, location and filters to the RoleIndex service. It uses JobSpy to search LinkedIn live for up to 20 public listings. Choose **Refresh sources** or change the work setup, date range or radius to repeat an active search. Saved jobs and excluded companies stay in your browser.
+**Browser** → Select **Search jobs** to send your keywords, location and filters to the RoleIndex service. Watch the LinkedIn counts update as pages arrive. Choose **Stop** to keep the current matches or let the search finish. If LinkedIn pauses the search after a page loads, wait for **Resume** to become available. Choose **Refresh sources** or change the work setup, date range or radius to repeat an active search. Saved jobs and excluded companies stay in your browser.
 
 The first LinkedIn search after a quiet period may take longer while the free hosting service starts up. If LinkedIn returns partial results or is unavailable, try again later or select **LinkedIn** under **Job boards** to search on the site. You can still browse employer listings and the rotating US sample from Indeed and Glassdoor.
 
